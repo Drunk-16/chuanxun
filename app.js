@@ -4218,6 +4218,21 @@
   setInterval(() => {
     if (!$('desktop').classList.contains('hidden')) updateDesktop();
   }, 30000);
+
+  function syncViewport() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    document.documentElement.style.setProperty('--app-vh', Math.round(vv.height) + 'px');
+    document.documentElement.style.setProperty('--app-vt', Math.round(vv.offsetTop) + 'px');
+    const kbOpen = window.innerWidth <= 560 && window.innerHeight - vv.height > 120;
+    document.body.classList.toggle('kb-open', kbOpen);
+    if ($('app').classList.contains('chat-open')) setTimeout(scrollToBottom, 80);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
+  syncViewport();
   applyThemeMode();
   $('setKeepAlive').checked = !!state.settings.keepAlive;
   applyKeepAlive();
