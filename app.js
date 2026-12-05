@@ -4233,6 +4233,12 @@
     window.visualViewport.addEventListener('scroll', syncViewport);
   }
   syncViewport();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
   applyThemeMode();
   $('setKeepAlive').checked = !!state.settings.keepAlive;
   applyKeepAlive();
