@@ -170,6 +170,10 @@
       me: '小满',
       myAvatar: '',
       background: '',
+      momentsCover: '',
+      meId: 'wxid_' + Math.random().toString(36).slice(2, 10),
+      meStatus: '',
+      walletBalance: 888.88,
       myBubbleColor: '#95ec69',
       themBubbleColor: '#ffffff',
       myTextColor: '',
@@ -208,6 +212,7 @@
         recallEnabled: true,
         recallChance: 5,
         recallIntercept: true,
+        darkMode: false,
         patChance: 15,
         redPacketChance: 9,
         transferChance: 8,
@@ -333,6 +338,7 @@
               avatar: typeof c.avatar === 'string' && c.avatar.startsWith('data:image/') ? c.avatar : '',
               messages: normalizeMessages(c.messages),
               unread: clampInt(c.unread, 0, 999, 0),
+              chatCleared: !!c.chatCleared,
             }))
         : [{ id: uid('ch'), name: textOr(saved.them, base.them, 12), avatar: '', messages: legacyMessages }];
       if (!characters.length) characters = base.characters;
@@ -392,6 +398,10 @@
         me: textOr(saved.me, base.me, 12),
         myAvatar: typeof saved.myAvatar === 'string' && saved.myAvatar.startsWith('data:image/') ? saved.myAvatar : '',
         background: typeof saved.background === 'string' && saved.background.startsWith('data:image/') ? saved.background : '',
+        momentsCover: typeof saved.momentsCover === 'string' && saved.momentsCover.startsWith('data:image/') ? saved.momentsCover : '',
+        meId: typeof saved.meId === 'string' && saved.meId ? saved.meId : 'wxid_' + Math.random().toString(36).slice(2, 10),
+        meStatus: textOr(saved.meStatus, '', 20),
+        walletBalance: typeof saved.walletBalance === 'number' && isFinite(saved.walletBalance) ? Math.max(0, saved.walletBalance) : 888.88,
         myBubbleColor: saved.myBubbleColor === '#0099ff' || !validHex(saved.myBubbleColor) ? base.myBubbleColor : saved.myBubbleColor,
         themBubbleColor: validHex(saved.themBubbleColor) ? saved.themBubbleColor : base.themBubbleColor,
         myTextColor: validHex(saved.myTextColor) ? saved.myTextColor : '',
@@ -783,6 +793,45 @@
     bannerTimer = setTimeout(hideMsgBanner, 4200);
   }
 
+  async function checkUpdate() {
+    const btn = $('btnCheckUpdate');
+    const cur = currentVersion();
+    btn.disabled = true;
+    btn.textContent = '检查中…';
+    try {
+      const res = await fetch('./index.html?t=' + Date.now(), { cache: 'no-store' });
+      const html = await res.text();
+      const m = html.match(/app\.js\?v=(\d+)/);
+      const remote = m ? Number(m[1]) : cur;
+      if (remote > cur) {
+        showToast('发现新版本，正在更新…');
+        setTimeout(() => { window.location.href = './index.html?t=' + Date.now(); }, 700);
+        return;
+      }
+      showToast('已是最新版本');
+      btn.disabled = false;
+      btn.textContent = 'v' + cur;
+    } catch (e) {
+      showToast('检查更新失败，请稍后再试');
+      btn.disabled = false;
+      btn.textContent = 'v' + cur;
+    }
+  }
+
+  function currentVersion() {
+    const s = document.querySelector('script[src*="app.js"]');
+    const m = s && s.src.match(/[?&]v=(\d+)/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  function applyThemeMode() {
+    const on = !!state.settings.darkMode;
+    if (on) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', on ? '#111111' : '#fbf7e8');
+  }
+
   function totalUnread() {
     return state.characters.reduce((n, c) => n + (c.unread || 0), 0);
   }
@@ -805,6 +854,7 @@
     const chars = state.characters
       .slice()
       .sort((a, b) => lastTsOf(b) - lastTsOf(a))
+      .filter((c) => !(c.chatCleared && !c.unread))
       .filter((c) => {
         if (!q) return true;
         if (c.name.toLowerCase().includes(q)) return true;
@@ -820,6 +870,19 @@
     }
 
     chars.forEach((c) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'conv-swipe';
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'conv-delete';
+      del.textContent = '删除';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteConversation(c);
+      });
+      wrap.appendChild(del);
+
       const row = document.createElement('div');
       row.className = 'conv-row';
 
@@ -829,6 +892,7 @@
       if (c.unread) {
         const dot = document.createElement('i');
         dot.className = 'conv-dot';
+        dot.textContent = c.unread > 99 ? '99+' : String(c.unread);
         av.appendChild(dot);
       }
 
@@ -846,15 +910,72 @@
       top.appendChild(time);
       const preview = document.createElement('div');
       preview.className = 'conv-preview';
-      preview.textContent = convPreview(c);
+      preview.textContent = convPreview(c) || '暂无消息';
 
       main.appendChild(top);
       main.appendChild(preview);
       row.appendChild(av);
       row.appendChild(main);
-      row.addEventListener('click', () => openChat(c.id));
-      box.appendChild(row);
+      row.addEventListener('click', () => {
+        if (row.dataset.swiped) return;
+        if (row.classList.contains('is-open')) { row.classList.remove('is-open'); return; }
+        openChat(c.id);
+      });
+      attachConvSwipe(row);
+      wrap.appendChild(row);
+      box.appendChild(wrap);
     });
+  }
+
+  function attachConvSwipe(row) {
+    let sx = 0, sy = 0, dx = 0, active = false, wasOpen = false;
+    row.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; dx = 0;
+      wasOpen = row.classList.contains('is-open');
+      active = true;
+      row.style.transition = 'none';
+    }, { passive: true });
+    row.addEventListener('touchmove', (e) => {
+      if (!active) return;
+      const t = e.touches[0];
+      dx = t.clientX - sx;
+      if (Math.abs(t.clientY - sy) > Math.abs(dx)) return;
+      const base = wasOpen ? -76 : 0;
+      const x = Math.min(0, Math.max(-76, base + dx));
+      row.style.transform = 'translateX(' + x + 'px)';
+    }, { passive: true });
+    row.addEventListener('touchend', () => {
+      if (!active) return;
+      active = false;
+      row.style.transition = '';
+      row.style.transform = '';
+      if (Math.abs(dx) > 8) {
+        row.dataset.swiped = '1';
+        setTimeout(() => { delete row.dataset.swiped; }, 300);
+      }
+      const open = wasOpen ? dx <= 35 : dx < -35;
+      if (open) {
+        document.querySelectorAll('.conv-row.is-open').forEach((r) => { if (r !== row) r.classList.remove('is-open'); });
+      }
+      row.classList.toggle('is-open', open);
+    });
+    row.addEventListener('touchcancel', () => {
+      active = false;
+      row.style.transition = '';
+      row.style.transform = '';
+    });
+  }
+
+  function deleteConversation(c) {
+    c.messages = [];
+    c.unread = 0;
+    c.chatCleared = true;
+    if (c.id === state.activeCharId) state.messages = c.messages;
+    saveState();
+    renderConvList();
+    renderTabBadge();
+    showToast('已删除该聊天');
   }
 
   function renderContacts() {
@@ -902,6 +1023,10 @@
     state.activeCharId = c.id;
     state.messages = c.messages;
     state.them = c.name;
+    if (c.chatCleared) {
+      c.chatCleared = false;
+      saveState();
+    }
     if (c.unread) {
       c.unread = 0;
       saveState();
@@ -1158,6 +1283,7 @@
   function pushMsg(msg) {
     const prev = state.messages[state.messages.length - 1];
     const owner = activeChar();
+    if (owner) owner.chatCleared = false;
     state.messages.push(msg);
     if (state.messages.length > 400) state.messages = state.messages.slice(-400);
     if (msg.role !== 'me' && owner) {
@@ -2000,11 +2126,13 @@
     document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
     const page = $('page' + tab.charAt(0).toUpperCase() + tab.slice(1));
     if (page) page.classList.remove('hidden');
-    const activeKey = (tab === 'moments' || tab === 'letters') ? 'discover' : tab;
+    const activeKey = (tab === 'moments' || tab === 'letters') ? 'discover' : ((tab === 'settings' || tab === 'wallet') ? 'me' : tab);
     document.querySelectorAll('.tab-item').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === activeKey));
 
     if (tab === 'messages') renderConvList();
     else if (tab === 'contacts') renderContacts();
+    else if (tab === 'me') renderMe();
+    else if (tab === 'wallet') renderWallet();
     else if (tab === 'settings') fillSettings();
     else if (tab === 'moments') renderMoments();
     else if (tab === 'letters') renderLetters();
@@ -2031,20 +2159,24 @@
 
     const cover = document.createElement('div');
     cover.className = 'moments-cover';
-    const coverAvatar = document.createElement('div');
-    coverAvatar.className = 'cover-avatar';
-    setAvatar(coverAvatar, state.me, state.myAvatar);
-    const info = document.createElement('div');
+    if (state.momentsCover) cover.style.backgroundImage = 'url("' + state.momentsCover + '")';
+    cover.addEventListener('click', () => $('momentsCoverFile').click());
+
     const name = document.createElement('div');
     name.className = 'cover-name';
     name.textContent = state.me;
-    const sig = document.createElement('div');
-    sig.className = 'cover-sig';
-    sig.textContent = '记录下来的，都是想留下的事。';
-    info.appendChild(name);
-    info.appendChild(sig);
+
+    const coverAvatar = document.createElement('div');
+    coverAvatar.className = 'cover-avatar';
+    setAvatar(coverAvatar, state.me, state.myAvatar);
+
+    const hint = document.createElement('div');
+    hint.className = 'cover-hint';
+    hint.textContent = '点击更换封面';
+
+    cover.appendChild(name);
     cover.appendChild(coverAvatar);
-    cover.appendChild(info);
+    cover.appendChild(hint);
     body.appendChild(cover);
 
     if (!state.moments.length) {
@@ -2382,6 +2514,59 @@
     }, rand(4000, 7000));
   }
 
+  // ---------- me ----------
+  function renderMe() {
+    setAvatar($('meAvatar'), state.me, state.myAvatar);
+    $('meName').textContent = state.me;
+    $('meId').textContent = state.meId || 'wxid_zika';
+    $('btnMeStatus').textContent = state.meStatus || '＋ 状态';
+    const count = state.characters.length;
+    $('meFriendCount').textContent = count + '个朋友';
+  }
+
+  function renderWallet() {
+    $('walletBalance').textContent = (Number(state.walletBalance) || 0).toFixed(2);
+  }
+
+  let editAvatarData = null;
+
+  function openProfileEdit() {
+    editAvatarData = null;
+    $('editMeName').value = state.me;
+    $('editMeId').value = state.meId || '';
+    $('editMeStatus').value = state.meStatus || '';
+    setAvatar($('editMeAvatarPreview'), state.me, state.myAvatar);
+    $('profileMask').classList.remove('hidden');
+  }
+
+  function closeProfileEdit() {
+    $('profileMask').classList.add('hidden');
+  }
+
+  function saveProfile() {
+    const name = $('editMeName').value.trim();
+    const wxid = $('editMeId').value.trim();
+    const status = $('editMeStatus').value.trim();
+    if (name) state.me = name.slice(0, 12);
+    if (wxid) state.meId = wxid.slice(0, 24);
+    state.meStatus = status.slice(0, 20);
+    if (editAvatarData) state.myAvatar = editAvatarData;
+    saveState();
+    renderMe();
+    if (activeTab === 'chat') renderMessages();
+    closeProfileEdit();
+    showToast('资料已更新');
+  }
+
+  function meRowAction(row) {
+    const kind = row.dataset.row;
+    if (kind === 'settings') { closePanels(); switchTab('settings'); return; }
+    if (kind === 'moments') { switchTab('moments'); return; }
+    if (kind === 'stickers') { openStickers(); return; }
+    if (kind === 'service') { switchTab('wallet'); return; }
+    showToast('该功能仅作展示');
+  }
+
   // ---------- settings ----------
   function openSettings() {
     closePanels();
@@ -2397,6 +2582,7 @@
     $('myTextColor').value = state.myTextColor || textColorFor(state.myBubbleColor);
     $('themTextColor').value = state.themTextColor || textColorFor(state.themBubbleColor);
     $('setKeepAlive').checked = !!state.settings.keepAlive;
+    $('setDarkMode').checked = !!state.settings.darkMode;
 
     const s = state.settings;
     $('setDelayMin').value = s.delayMin;
@@ -3161,6 +3347,13 @@
       saveState();
       applyKeepAlive();
     });
+    $('setDarkMode').addEventListener('change', (e) => {
+      state.settings.darkMode = e.target.checked;
+      saveState();
+      applyThemeMode();
+    });
+    $('btnCheckUpdate').textContent = 'v' + currentVersion();
+    $('btnCheckUpdate').addEventListener('click', checkUpdate);
     $('msgBanner').addEventListener('click', () => {
       const id = $('msgBanner').dataset.charId;
       hideMsgBanner();
@@ -3309,6 +3502,62 @@
     });
 
     $('btnComposeMoment').addEventListener('click', openMomentCompose);
+    $('btnSettingsBack').addEventListener('click', () => switchTab('me'));
+    document.querySelectorAll('#pageMe .me-row').forEach((row) => {
+      row.addEventListener('click', () => meRowAction(row));
+    });
+    $('btnMeQr').addEventListener('click', () => showToast('该功能仅作展示'));
+    $('btnMeStatus').addEventListener('click', openProfileEdit);
+    $('btnMeFriends').addEventListener('click', () => switchTab('contacts'));
+    $('meAvatar').addEventListener('click', openProfileEdit);
+    $('meName').addEventListener('click', openProfileEdit);
+    $('meId').addEventListener('click', openProfileEdit);
+    $('profileClose').addEventListener('click', closeProfileEdit);
+    $('profileCancel').addEventListener('click', closeProfileEdit);
+    $('profileSave').addEventListener('click', saveProfile);
+    $('profileMask').addEventListener('click', (e) => { if (e.target === $('profileMask')) closeProfileEdit(); });
+    $('editMeAvatarFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        editAvatarData = await compressImage(file, 500, 0.8);
+        setAvatar($('editMeAvatarPreview'), state.me, editAvatarData);
+      } catch (err) {
+        showToast('图片读取失败');
+      }
+    });
+    $('btnWalletBack').addEventListener('click', () => switchTab('me'));
+    $('btnWalletTopup').addEventListener('click', () => {
+      state.walletBalance = (Number(state.walletBalance) || 0) + 100;
+      saveState();
+      renderWallet();
+      showToast('已充值 100 元（模拟）');
+    });
+    $('btnWalletWithdraw').addEventListener('click', () => {
+      if ((Number(state.walletBalance) || 0) < 100) { showToast('余额不足 100 元'); return; }
+      state.walletBalance = (Number(state.walletBalance) || 0) - 100;
+      saveState();
+      renderWallet();
+      showToast('已提现 100 元（模拟）');
+    });
+    document.querySelectorAll('.wallet-rows .me-row').forEach((row) => {
+      row.addEventListener('click', () => showToast('该功能仅作展示'));
+    });
+    $('momentsCoverFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 1400, 0.72);
+        state.momentsCover = dataUrl;
+        saveState();
+        renderMoments();
+        showToast('封面已更换');
+      } catch (err) {
+        showToast('图片读取失败');
+      }
+    });
     $('momentClose').addEventListener('click', closeMomentCompose);
     $('momentCancel').addEventListener('click', closeMomentCompose);
     $('momentPublish').addEventListener('click', publishMoment);
@@ -3467,6 +3716,7 @@
   renderConvList();
   bindEvents();
   renderTabBadge();
+  applyThemeMode();
   $('setKeepAlive').checked = !!state.settings.keepAlive;
   applyKeepAlive();
   document.addEventListener('pointerdown', () => {

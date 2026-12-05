@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#fbf7e8" />
 <title>字卡传讯</title>
-<link rel="stylesheet" href="styles.css?v=28" />
+<link rel="stylesheet" href="styles.css?v=33" />
 </head>
 <body>
 <div class="app" id="app">
@@ -148,14 +148,12 @@
       <button class="nav-back" id="btnMomentsBack" aria-label="返回">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
       </button>
-      <div class="nav-center">
-        <div class="nav-name">朋友圈</div>
-        <div class="nav-sub">他的日常</div>
-      </div>
+      <div class="nav-center"></div>
       <button class="nav-btn" id="btnComposeMoment" aria-label="发朋友圈" title="发朋友圈">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.2L8.3 6h7.4l1.6 2.5h3.2v10.5h-17z"/><circle cx="12" cy="13.4" r="3.5"/></svg>
       </button>
     </header>
+    <input type="file" id="momentsCoverFile" class="sr-file" accept="image/*" />
     <div class="page-scroll" id="momentsBody"></div>
   </section>
 
@@ -232,10 +230,139 @@
     </div>
   </section>
 
+  <!-- 我 -->
+  <section class="page hidden" id="pageMe">
+    <div class="page-scroll me-page">
+      <div class="me-head">
+        <div class="me-avatar" id="meAvatar">小</div>
+        <div class="me-info">
+          <div class="me-name" id="meName">小满</div>
+          <div class="me-id">微信号：<span id="meId">wxid_zika</span></div>
+          <div class="me-tags">
+            <button class="me-tag" id="btnMeStatus">＋ 状态</button>
+            <button class="me-tag" id="btnMeFriends"><span id="meFriendCount">1个朋友</span><i class="me-tag-dot"></i></button>
+          </div>
+        </div>
+        <button class="me-qr" id="btnMeQr" aria-label="二维码">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/>
+            <rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.6v2.6h-2.6zM18.6 20.5h1.9M20.5 17.1v-2.6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="me-group">
+        <div class="me-row" data-row="service">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#07c160"/><path d="m8 12.4 2.6 2.6 5.4-5.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="me-row-label">服务</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+      </div>
+
+      <div class="me-group">
+        <div class="me-row" data-row="favorites">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round">
+              <path d="M12 3.6 19.5 7.7v8.6L12 20.4 4.5 16.3V7.7z" stroke="#f0a020"/>
+              <path d="M4.5 7.7 12 11.8l7.5-4.1M12 11.8v8.6" stroke="#4a90e2"/>
+              <path d="M8.2 5.6 15.8 9.7" stroke="#e05b5b"/>
+            </svg>
+          </span>
+          <span class="me-row-label">收藏</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+        <div class="me-row" data-row="moments">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="5" width="17" height="14" rx="2.2" stroke="#4a90e2"/>
+              <path d="m5 16.5 4.2-4.6 3.1 3.2 2.4-2.6 4.3 4" stroke="#07c160"/>
+              <circle cx="9" cy="9.2" r="1.4" fill="#f0a020" stroke="none"/>
+            </svg>
+          </span>
+          <span class="me-row-label">朋友圈</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+        <div class="me-row" data-row="works">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4a90e2" stroke-width="1.6" stroke-linejoin="round">
+              <rect x="7.5" y="3.5" width="12" height="14" rx="2"/>
+              <path d="M4.8 6.5v11.2a2.3 2.3 0 0 0 2.3 2.3h9.6"/>
+            </svg>
+          </span>
+          <span class="me-row-label">作品</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+        <div class="me-row" data-row="shop">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f07b3f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9.5h16v9.5H4z"/><path d="M3.2 9.5 5 4.5h14l1.8 5"/><path d="M9 19v-5h6v5"/>
+            </svg>
+          </span>
+          <span class="me-row-label">小店与卡包</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+        <div class="me-row" data-row="stickers">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f0b429" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.4c.8 1 2 1.6 3.4 1.6s2.6-.6 3.4-1.6"/>
+              <circle cx="9.2" cy="9.8" r=".95" fill="#f0b429" stroke="none"/><circle cx="14.8" cy="9.8" r=".95" fill="#f0b429" stroke="none"/>
+            </svg>
+          </span>
+          <span class="me-row-label">表情</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+      </div>
+
+      <div class="me-group">
+        <div class="me-row" data-row="settings">
+          <span class="me-row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4a90e2" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3.2"/>
+              <path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>
+            </svg>
+          </span>
+          <span class="me-row-label">设置</span>
+          <span class="me-row-arrow">›</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 模拟钱包 -->
+  <section class="page hidden" id="pageWallet">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnWalletBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center"><div class="nav-name">服务</div></div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll wallet-page">
+      <div class="wallet-card">
+        <div class="wallet-label">零钱余额（元）</div>
+        <div class="wallet-amount">¥<span id="walletBalance">0.00</span></div>
+        <div class="wallet-actions">
+          <button id="btnWalletTopup">充值</button>
+          <button id="btnWalletWithdraw">提现</button>
+        </div>
+      </div>
+      <div class="me-group wallet-rows">
+        <div class="me-row" data-wrow="pay"><span class="me-row-label">收付款</span><span class="me-row-arrow">›</span></div>
+        <div class="me-row" data-wrow="bank"><span class="me-row-label">银行卡</span><span class="me-row-arrow">›</span></div>
+        <div class="me-row" data-wrow="bill"><span class="me-row-label">账单</span><span class="me-row-arrow">›</span></div>
+      </div>
+      <div class="wallet-tip">模拟钱包 · 金额仅保存在本机</div>
+    </div>
+  </section>
+
   <!-- 设置 -->
   <section class="page hidden" id="pageSettings">
     <header class="nav nav-plain">
-      <div class="nav-side"></div>
+      <button class="nav-back" id="btnSettingsBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
       <div class="nav-center">
         <div class="nav-name">设置</div>
         <div class="nav-sub">都保存在本机</div>
@@ -291,6 +418,23 @@
             <span>对方文字</span>
             <input type="color" id="themTextColor" value="#222222" />
           </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">外观</div>
+          <div class="setting-row">
+            <span>深色模式</span>
+            <label class="switch"><input type="checkbox" id="setDarkMode" /><span></span></label>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">关于</div>
+          <div class="setting-row">
+            <span>检查更新</span>
+            <button class="mini-ghost" id="btnCheckUpdate" type="button">检查更新</button>
+          </div>
+          <p class="note">有新版本时会自动刷新页面。</p>
         </div>
 
         <div class="setting-block">
@@ -357,7 +501,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg>
       <span>发现</span>
     </button>
-    <button class="tab-item" data-tab="settings">
+    <button class="tab-item" data-tab="me">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/></svg>
       <span>我</span>
     </button>
@@ -515,6 +659,27 @@
   <button class="msg-banner-close" id="msgBannerClose" aria-label="关闭">×</button>
 </div>
 
+<!-- 编辑资料 -->
+<div class="mask hidden" id="profileMask">
+  <div class="sheet">
+    <div class="sheet-head"><h2>编辑资料</h2><button class="close-btn" id="profileClose">×</button></div>
+    <div class="sheet-body">
+      <div class="avatar-edit">
+        <label class="avatar-pick" for="editMeAvatarFile" id="editMeAvatarPreview">头像</label>
+        <span>点击更换头像</span>
+      </div>
+      <input type="file" id="editMeAvatarFile" class="sr-file" accept="image/*" />
+      <label class="field"><span>名字</span><input type="text" id="editMeName" maxlength="12" /></label>
+      <label class="field"><span>微信号</span><input type="text" id="editMeId" maxlength="24" /></label>
+      <label class="field"><span>状态</span><input type="text" id="editMeStatus" maxlength="20" placeholder="说点什么…" /></label>
+      <div class="sheet-actions">
+        <button class="ghost-btn" id="profileCancel">取消</button>
+        <button class="solid-btn" id="profileSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 长按消息菜单 -->
 <div class="msg-menu hidden" id="msgMenu">
   <button type="button" data-act="quote">引用</button>
@@ -637,6 +802,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=28"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
