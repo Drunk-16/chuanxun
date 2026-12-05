@@ -1278,13 +1278,17 @@
 
   function paintDeskAvatar(el, avatar, name) {
     if (!el) return;
-    if (avatar) {
-      el.style.backgroundImage = 'url("' + avatar + '")';
+    el.style.backgroundImage = '';
+    el.textContent = (name || '?').slice(0, 1);
+    if (!avatar) return;
+    const probe = new Image();
+    probe.onload = () => {
+      if (!probe.naturalWidth) return;
       el.textContent = '';
-    } else {
-      el.style.backgroundImage = '';
-      el.textContent = (name || '?').slice(0, 1);
-    }
+      el.style.backgroundImage = 'url("' + avatar + '")';
+    };
+    probe.onerror = () => { /* 保留首字 */ };
+    probe.src = avatar;
   }
 
   function ymd(date) {
@@ -2355,13 +2359,17 @@
   let pendingCharAvatar = '';
 
   function paintAvatarBox(el, name, url) {
-    if (url) {
-      el.style.backgroundImage = 'url("' + url + '")';
+    el.style.backgroundImage = '';
+    el.textContent = (name || '头像').slice(0, 1) || '头像';
+    if (!url) return;
+    const probe = new Image();
+    probe.onload = () => {
+      if (!probe.naturalWidth) return;
       el.textContent = '';
-    } else {
-      el.style.backgroundImage = '';
-      el.textContent = '头像';
-    }
+      el.style.backgroundImage = 'url("' + url + '")';
+    };
+    probe.onerror = () => { el.textContent = '头像'; };
+    probe.src = url;
   }
 
   function compressPhoto(file, max) {
