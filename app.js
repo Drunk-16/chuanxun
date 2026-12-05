@@ -656,18 +656,51 @@
     return c ? c.avatar : '';
   }
 
-  function setAvatar(el, name, url) {
+  const avatarBlankCache = new Map();
+
+  function imageIsBlank(img) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 24;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 24, 24);
+      const d = ctx.getImageData(0, 0, 24, 24).data;
+      let max = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 8) continue;
+        const l = Math.max(d[i], d[i + 1], d[i + 2]);
+        if (l > max) max = l;
+      }
+      return max < 24;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function applyAvatar(el, url, fallbackText) {
     el.style.backgroundImage = '';
-    el.textContent = initialOf(name);
+    el.textContent = fallbackText;
     if (!url) return;
     const probe = new Image();
     probe.onload = () => {
       if (!probe.naturalWidth) return;
+      let blank = avatarBlankCache.get(url);
+      if (blank === undefined) {
+        blank = imageIsBlank(probe);
+        if (avatarBlankCache.size > 120) avatarBlankCache.clear();
+        avatarBlankCache.set(url, blank);
+      }
+      if (blank) return;
       el.textContent = '';
       el.style.backgroundImage = 'url("' + url + '")';
     };
-    probe.onerror = () => { /* 图片无法解码时保留首字 */ };
+    probe.onerror = () => { /* 图片无法解码时保留兜底文字 */ };
     probe.src = url;
+  }
+
+  function setAvatar(el, name, url) {
+    applyAvatar(el, url, initialOf(name));
   }
 
   function uid(prefix) {
@@ -1278,17 +1311,7 @@
 
   function paintDeskAvatar(el, avatar, name) {
     if (!el) return;
-    el.style.backgroundImage = '';
-    el.textContent = (name || '?').slice(0, 1);
-    if (!avatar) return;
-    const probe = new Image();
-    probe.onload = () => {
-      if (!probe.naturalWidth) return;
-      el.textContent = '';
-      el.style.backgroundImage = 'url("' + avatar + '")';
-    };
-    probe.onerror = () => { /* 保留首字 */ };
-    probe.src = avatar;
+    applyAvatar(el, avatar, (name || '?').slice(0, 1));
   }
 
   function ymd(date) {
@@ -2359,17 +2382,7 @@
   let pendingCharAvatar = '';
 
   function paintAvatarBox(el, name, url) {
-    el.style.backgroundImage = '';
-    el.textContent = (name || '头像').slice(0, 1) || '头像';
-    if (!url) return;
-    const probe = new Image();
-    probe.onload = () => {
-      if (!probe.naturalWidth) return;
-      el.textContent = '';
-      el.style.backgroundImage = 'url("' + url + '")';
-    };
-    probe.onerror = () => { el.textContent = '头像'; };
-    probe.src = url;
+    applyAvatar(el, url, name ? name.slice(0, 1) : '头像');
   }
 
   function compressPhoto(file, max) {
