@@ -1690,7 +1690,6 @@ body.kb-open .app {
   height: 10px;
   background: #fa5151;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px #fff;
 }
 .contact-list { background: #fff; padding-bottom: 12px; }
 .contact-row {
@@ -1730,19 +1729,20 @@ body.kb-open .app {
 .tab-item.is-active span { font-weight: 500; }
 .tab-badge {
   position: absolute;
-  top: 1px;
+  top: 2px;
   left: 50%;
-  margin-left: 6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: #fa5151;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #ff3b30;
   color: #fff;
-  font-size: 10px;
+  font-size: 10.5px;
   font-style: normal;
-  line-height: 16px;
+  font-weight: 600;
+  line-height: 18px;
   text-align: center;
+  letter-spacing: -.2px;
 }
 
 /* ---------- incoming message banner ---------- */
@@ -2097,17 +2097,18 @@ body.kb-open .app {
   top: -5px;
   right: -6px;
   width: auto;
-  min-width: 17px;
-  height: 17px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
   border-radius: 9px;
+  background: #ff3b30;
   color: #fff;
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
   display: grid;
   place-items: center;
-  letter-spacing: 0;
+  letter-spacing: -.2px;
 }
 
 /* ---------- dark mode ---------- */
@@ -2143,7 +2144,6 @@ body.kb-open .app {
 [data-theme="dark"] .contact-name { color: #e8e8e8; }
 [data-theme="dark"] .conv-preview,
 [data-theme="dark"] .conv-time { color: #85858b; }
-[data-theme="dark"] .conv-dot { box-shadow: 0 0 0 2px #151517; }
 [data-theme="dark"] .search-box { background: #2c2c2e; color: #8a8a90; }
 [data-theme="dark"] .search-box input { color: #e8e8e8; }
 [data-theme="dark"] .conv-empty { color: #7d7d83; }
@@ -2931,6 +2931,23 @@ body.kb-open .app {
 }
 .dc-dock-item.is-active { border-color: #e3e3e3; }
 .dc-dock-item.is-active span { color: #111; font-weight: 500; }
+.dc-dock-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 19px;
+  text-align: center;
+  letter-spacing: -.2px;
+}
 
 @media (max-width: 380px) {
   .dc-dock { gap: 8px; }

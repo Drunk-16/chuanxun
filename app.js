@@ -657,13 +657,17 @@
   }
 
   function setAvatar(el, name, url) {
-    el.textContent = '';
-    if (url) {
+    el.style.backgroundImage = '';
+    el.textContent = initialOf(name);
+    if (!url) return;
+    const probe = new Image();
+    probe.onload = () => {
+      if (!probe.naturalWidth) return;
+      el.textContent = '';
       el.style.backgroundImage = 'url("' + url + '")';
-    } else {
-      el.style.backgroundImage = '';
-      el.textContent = initialOf(name);
-    }
+    };
+    probe.onerror = () => { /* 图片无法解码时保留首字 */ };
+    probe.src = url;
   }
 
   function uid(prefix) {
@@ -965,10 +969,24 @@
     return state.characters.reduce((n, c) => n + (c.unread || 0), 0);
   }
 
+  function syncAppBadge() {
+    const n = totalUnread();
+    try {
+      if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(Math.min(n, 999)).catch(() => {});
+      else if (n === 0 && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+    } catch (e) { /* 不支持角标的浏览器忽略 */ }
+  }
+
   function renderTabBadge() {
+    syncAppBadge();
+    const n = totalUnread();
+    const dockBadge = $('deskChatBadge');
+    if (dockBadge) {
+      dockBadge.textContent = n > 99 ? '99+' : String(n);
+      dockBadge.classList.toggle('hidden', n === 0);
+    }
     const badge = $('tabBadge');
     if (!badge) return;
-    const n = totalUnread();
     badge.textContent = n > 99 ? '99+' : String(n);
     badge.classList.toggle('hidden', n === 0);
   }
@@ -1159,6 +1177,7 @@
     if (c.unread) {
       c.unread = 0;
       saveState();
+      renderTabBadge();
     }
     activeTab = 'chat';
     $('app').classList.remove('sub-open');
@@ -1310,6 +1329,7 @@
     $('deskSince').textContent = since.split('-').join('.') + ' 起 · 我们在一起';
     $('deskDatePick').value = since;
 
+    renderTabBadge();
   }
 
   function editDeskName() {
@@ -1349,6 +1369,7 @@
   }
 
   function showDesktop() {
+    activeTab = 'desktop';
     updateDesktop();
     $('desktop').classList.remove('hidden');
   }
@@ -2344,28 +2365,7 @@
   }
 
   function compressPhoto(file, max) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
-          const scale = Math.min(1, max / Math.max(img.width, img.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          let out = '';
-          try { out = canvas.toDataURL('image/webp', 0.82); } catch (e) { out = ''; }
-          if (!out || !out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', 0.82);
-          resolve(out);
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
+    return compressImage(file, max || 240, 0.82);
   }
 
   function openAddChar() {
@@ -3444,6 +3444,22 @@
     grid.appendChild(addTile);
   }
 
+  function canvasIsBlank(canvas) {
+    try {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const spots = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.75], [0.2, 0.8], [0.8, 0.2]];
+      for (const [px, py] of spots) {
+        const d = ctx.getImageData(Math.floor(w * px), Math.floor(h * py), 1, 1).data;
+        if (d[3] > 16 && d[0] + d[1] + d[2] > 24) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function compressImage(file, maxSize, quality) {
     const max = maxSize || 240;
     const q = quality || 0.82;
@@ -3451,6 +3467,7 @@
       const reader = new FileReader();
       reader.onerror = reject;
       reader.onload = () => {
+        const original = reader.result;
         const img = new Image();
         img.onerror = reject;
         img.onload = () => {
@@ -3460,12 +3477,16 @@
           canvas.height = Math.max(1, Math.round(img.height * scale));
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          let out;
+          let out = '';
           try { out = canvas.toDataURL('image/webp', q); } catch (e) { out = ''; }
-          if (!out || !out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', q);
+          if (!out || !out.startsWith('data:image/webp')) {
+            try { out = canvas.toDataURL('image/jpeg', q); } catch (e) { out = ''; }
+          }
+          // iPhone 的 HEIC 等格式画进画布可能得到全黑图，此时保留原图，避免头像变黑
+          if (!out || canvasIsBlank(canvas)) { resolve(original); return; }
           resolve(out);
         };
-        img.src = reader.result;
+        img.src = original;
       };
       reader.readAsDataURL(file);
     });
