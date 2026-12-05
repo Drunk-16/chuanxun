@@ -1,0 +1,3479 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'zika-chuanxun-v2';
+  const MAX_STICKERS = 60;
+
+  const DEFAULT_GROUPS = [
+    { id: 'g1', name: '日常' },
+    { id: 'g2', name: '关心' },
+    { id: 'g3', name: '晚安' },
+  ];
+
+  const DEFAULT_CARDS = [
+    ['g1', '在呢。'],
+    ['g1', '刚刚在忙，现在看到啦。'],
+    ['g1', '今天过得怎么样？'],
+    ['g1', '说来听听。'],
+    ['g1', '嗯，我听着。'],
+    ['g1', '好呀，都听你的。'],
+    ['g1', '真的假的？'],
+    ['g1', '那你打算怎么办？'],
+    ['g1', '我陪你。'],
+    ['g1', '别急，慢慢来。'],
+    ['g1', '那就这么说定了。'],
+    ['g1', '我刚好也在想这件事。'],
+    ['g1', '有点意思。'],
+    ['g1', '我记住了。'],
+    ['g1', '你决定就好。'],
+    ['g1', '我站你这边。'],
+    ['g2', '吃饭了吗？'],
+    ['g2', '记得喝水。'],
+    ['g2', '早点睡，别熬夜。'],
+    ['g2', '抱抱。'],
+    ['g2', '今天累不累？'],
+    ['g2', '别一个人扛着。'],
+    ['g2', '想说什么都可以。'],
+    ['g2', '慢慢说，不着急。'],
+    ['g2', '今天也辛苦了。'],
+    ['g2', '先照顾好自己。'],
+    ['g3', '晚安，做个好梦。'],
+    ['g3', '睡吧，我在。'],
+    ['g3', '明天见。'],
+    ['g3', '梦里也要有我。'],
+  ];
+
+  const DICE_OPTIONS = ['可以', '不可以', '不确定', '再想想', '顺其自然', '听你的'];
+  const EMOJIS = ['😀', '😄', '😊', '🥰', '😘', '😉', '😎', '🤔', '😂', '🥹', '😭', '😡', '👍', '👌', '🙏', '💪', '🎉', '❤️', '💔', '🌹', '☕️', '🍜', '🌙', '✨'];
+
+  const ADVANCED_SCHEMA = [
+    { section: '主动消息' },
+    { type: 'percent', key: 'proactiveChance', label: '主动发信息概率' },
+    { type: 'time', key: 'proactiveMin', unitKey: 'proactiveMinUnit', label: '主动消息最短间隔', units: ['m', 'h'] },
+    { type: 'time', key: 'proactiveMax', unitKey: 'proactiveMaxUnit', label: '主动消息最长间隔', units: ['m', 'h'] },
+    { type: 'select', key: 'proactiveSpecial', label: '主动消息特殊显示', options: [['text', '文字（启讯）'], ['icon', '图标（※）'], ['off', '不开启']] },
+    { section: '来电' },
+    { type: 'switch', key: 'callEnabled', label: '对方主动来电', hint: '关掉后只发消息、不再来电' },
+    { type: 'percent', key: 'callChance', label: '主动来电概率' },
+    { type: 'time', key: 'callInterval', unitKey: 'callUnit', label: '来电间隔', units: ['s', 'm', 'h'] },
+    { type: 'switch', key: 'autoHangup', label: '对方主动挂断电话', hint: '开启后，通话中对方有概率主动挂断' },
+    { type: 'percent', key: 'hangupChance', label: '主动挂断电话概率' },
+    { type: 'time', key: 'hangupMin', unitKey: 'hangupMinUnit', label: '挂断时机·最早', units: ['s', 'm', 'h'] },
+    { type: 'time', key: 'hangupMax', unitKey: 'hangupMaxUnit', label: '挂断时机·最晚', units: ['s', 'm', 'h'] },
+    { section: '回复行为' },
+    { type: 'switch', key: 'combineEnabled', label: '开启拼字卡', hint: '部分回复会把多条字卡拼成一条发出' },
+    { type: 'percent', key: 'combineChance', label: '拼字卡概率' },
+    { type: 'num', key: 'combineMin', label: '每条最少拼几条字卡', suffix: '条' },
+    { type: 'num', key: 'combineMax', label: '每条最多拼几条字卡', suffix: '条' },
+    { type: 'switch', key: 'readNoReply', label: '开启已读不回' },
+    { type: 'percent', key: 'noReplyChance', label: '不回复概率' },
+    { type: 'select', key: 'readStyle', label: '已读显示', options: [['text', '文字'], ['icon', '图标 ☆/★'], ['off', '不开启']] },
+    { type: 'switch', key: 'quoteEnabled', label: '开启引用' },
+    { type: 'percent', key: 'quoteChance', label: '引用概率' },
+    { section: '对方主动行为' },
+    { type: 'switch', key: 'absorbEnabled', label: '对方将你说过的话加入字卡' },
+    { type: 'percent', key: 'absorbChance', label: '加入字卡概率' },
+    { type: 'switch', key: 'recallEnabled', label: '对方主动撤回消息', hint: '发出超过 2 分钟就不能再撤回' },
+    { type: 'percent', key: 'recallChance', label: '主动撤回概率' },
+    { type: 'switch', key: 'recallIntercept', label: '撤回拦截', hint: '默认开启 · 拦下撤回的消息，聊天里显示原文' },
+    { type: 'percent', key: 'patChance', label: '拍一拍概率' },
+    { type: 'link', key: 'patTexts', label: '对方拍一拍内容' },
+    { type: 'percent', key: 'redPacketChance', label: '主动发红包概率' },
+    { type: 'percent', key: 'transferChance', label: '主动转账概率' },
+    { section: '朋友圈' },
+    { type: 'switch', key: 'momentsEnabled', label: '朋友圈发布是否开启', hint: '关闭后对方不会自动发朋友圈' },
+    { type: 'time', key: 'momentPostMin', unitKey: 'momentPostMinUnit', label: '发布最短间隔', units: ['m', 'h'] },
+    { type: 'time', key: 'momentPostMax', unitKey: 'momentPostMaxUnit', label: '发布最长间隔', units: ['m', 'h'] },
+    { type: 'num', key: 'momentContentMin', label: '内容最少条数', suffix: '条' },
+    { type: 'num', key: 'momentContentMax', label: '内容最多条数', suffix: '条' },
+    { type: 'percent', key: 'likeChance', label: '点赞概率' },
+    { type: 'percent', key: 'commentChance', label: '评论概率' },
+    { type: 'time', key: 'likeDelayMin', unitKey: 'likeDelayMinUnit', label: '点赞/评论最短延迟', units: ['s', 'm', 'h'] },
+    { type: 'time', key: 'likeDelayMax', unitKey: 'likeDelayMaxUnit', label: '点赞/评论最长延迟', units: ['s', 'm', 'h'] },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const messagesEl = $('messages');
+  const inputEl = $('msgInput');
+  const statusEl = $('status');
+  const plusPanel = $('plusPanel');
+  const emojiRow = $('emojiRow');
+
+  let state = loadState();
+  let typingEl = null;
+  let replyTimer = null;
+  let seqToken = 0;
+  let toastTimer = null;
+  let bannerTimer = null;
+  let pendingQuote = null;
+  let menuMsg = null;
+  let menuOpenedAt = 0;
+  let pressTimer = null;
+  let pressStart = null;
+  let diceBusy = false;
+  let libGroup = 'all';
+  let libQuery = '';
+  let libSelected = new Set();
+  let askMode = 'single';
+  let lastActivity = Date.now();
+  let lastCallAt = Date.now();
+  let callState = 'idle';
+  let callStartedAt = 0;
+  let callTimer = null;
+  let callTimeout = null;
+  let callAnswerTimer = null;
+  let callAutoHangupTimer = null;
+  let nextProactiveAt = 0;
+  let nextMomentAt = 0;
+  let callMuted = false;
+  let callMinimized = false;
+  let activeTab = 'messages';
+
+  // ---------- default stickers ----------
+  function builtinStickers() {
+    return [
+      { id: 'st1', name: '小黄', dataUrl: svgSticker('chick') },
+      { id: 'st2', name: '小白', dataUrl: svgSticker('ghost') },
+      { id: 'st3', name: '比心', dataUrl: svgSticker('heart') },
+    ];
+  }
+
+  function svgSticker(kind) {
+    let inner = '';
+    if (kind === 'chick') {
+      inner = '<ellipse cx="64" cy="66" rx="44" ry="40" fill="#FFD95E"/>' +
+        '<ellipse cx="64" cy="82" rx="24" ry="20" fill="#FFE9A8"/>' +
+        '<circle cx="48" cy="58" r="4.6" fill="#2b2b2b"/><circle cx="80" cy="58" r="4.6" fill="#2b2b2b"/>' +
+        '<circle cx="49.6" cy="56.4" r="1.4" fill="#fff"/><circle cx="81.6" cy="56.4" r="1.4" fill="#fff"/>' +
+        '<path d="M59 70h10l-5 7z" fill="#F5A623"/>' +
+        '<path d="M30 92c-8-2-14-9-15-18" stroke="#E8B93C" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    } else if (kind === 'ghost') {
+      inner = '<path d="M64 18c-22 0-36 18-36 40v34l10-8 10 8 10-8 10 8 10-8 10 8 2-34c0-22-14-40-36-40z" fill="#FFFFFF"/>' +
+        '<circle cx="51" cy="52" r="5" fill="#2b2b2b"/><circle cx="77" cy="52" r="5" fill="#2b2b2b"/>' +
+        '<ellipse cx="64" cy="70" rx="8" ry="6" fill="#FFB4C0"/>';
+    } else {
+      inner = '<path d="M64 104S22 78 22 50c0-16 12-26 26-26 8 0 13 4 16 9 3-5 8-9 16-9 14 0 26 10 26 26 0 28-42 54-42 54z" fill="#FF8FA3"/>' +
+        '<circle cx="51" cy="50" r="4" fill="#5b1f2a"/><circle cx="77" cy="50" r="4" fill="#5b1f2a"/>' +
+        '<path d="M56 62c3 4 13 4 16 0" stroke="#5b1f2a" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' + inner + '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  // ---------- state ----------
+  function defaultState() {
+    const chId = 'ch1';
+    const messages = [];
+    return {
+      title: '字卡传讯',
+      them: '阿岚',
+      me: '小满',
+      myAvatar: '',
+      background: '',
+      myBubbleColor: '#95ec69',
+      themBubbleColor: '#ffffff',
+      myTextColor: '',
+      themTextColor: '',
+      settings: {
+        delayMin: 3,
+        delayMax: 5,
+        delayUnit: 's',
+        proactiveChance: 44,
+        proactiveMin: 5,
+        proactiveMinUnit: 'm',
+        proactiveMax: 30,
+        proactiveMaxUnit: 'm',
+        proactiveSpecial: 'off',
+        callEnabled: true,
+        callChance: 75,
+        callInterval: 10,
+        callUnit: 'm',
+        autoHangup: true,
+        hangupChance: 40,
+        hangupMin: 6,
+        hangupMinUnit: 's',
+        hangupMax: 20,
+        hangupMaxUnit: 's',
+        combineEnabled: true,
+        combineChance: 89,
+        combineMin: 2,
+        combineMax: 2,
+        readNoReply: false,
+        noReplyChance: 98,
+        readStyle: 'text',
+        quoteEnabled: true,
+        quoteChance: 86,
+        absorbEnabled: true,
+        absorbChance: 11,
+        recallEnabled: true,
+        recallChance: 5,
+        recallIntercept: true,
+        patChance: 15,
+        redPacketChance: 9,
+        transferChance: 8,
+        momentsEnabled: true,
+        momentPostMin: 30,
+        momentPostMinUnit: 'm',
+        momentPostMax: 6,
+        momentPostMaxUnit: 'h',
+        momentContentMin: 1,
+        momentContentMax: 5,
+        likeChance: 30,
+        commentChance: 25,
+        likeDelayMin: 10,
+        likeDelayMinUnit: 's',
+        likeDelayMax: 1,
+        likeDelayMaxUnit: 'm',
+        keepAlive: false,
+      },
+      patTexts: [
+        '拍了拍你的头',
+        '戳了戳你的脸',
+        '拍了拍你的肩',
+        '揉了揉你的头发',
+        '捏了捏你的脸',
+        '拍了拍你的背',
+        '抱了抱你',
+        '碰了碰你的手',
+        '拍了拍你的脑袋',
+        '戳了戳你',
+        '拍了拍你并说想你了',
+        '揉了揉你的脸',
+        '拍了拍你的腿',
+        '敲了敲你的脑袋',
+        '在你身后站了一会儿',
+      ],
+      letters: [
+        { id: 'l1', from: 'them', text: '有空的时候，写封信给我吧。不着急，我等着。', ts: Date.now() },
+      ],
+      groups: DEFAULT_GROUPS.map((g) => ({ ...g })),
+      cards: DEFAULT_CARDS.map(([groupId, text], i) => ({ id: 'c' + i, groupId, text })),
+      stickers: builtinStickers(),
+      characters: [{ id: chId, name: '阿岚', avatar: '', messages, unread: 0 }],
+      activeCharId: chId,
+      moments: [
+        { id: 'mo1', authorId: chId, text: '今天路过一家很安静的小店，下次带你去。', image: '', ts: Date.now() - 2 * 3600000, liked: false, likes: 3, comments: [] },
+        { id: 'mo2', authorId: chId, text: '晚安。', image: '', ts: Date.now() - 20 * 3600000, liked: false, likes: 1, comments: [] },
+      ],
+      messages,
+    };
+  }
+
+  function normalizeMessages(list) {
+    return Array.isArray(list) ? list.filter(isValidMessage).map(normalizeMessage) : [];
+  }
+
+  function normalizeMoments(list) {
+    if (!Array.isArray(list)) return null;
+    return list
+      .filter((p) => p && typeof p.text === 'string')
+      .map((p) => ({
+        id: String(p.id || uid('mo')),
+        authorId: String(p.authorId || 'me'),
+        text: String(p.text).slice(0, 500),
+        image: typeof p.image === 'string' && p.image.startsWith('data:image/') ? p.image : '',
+        ts: Number(p.ts) || Date.now(),
+        liked: Boolean(p.liked),
+        likes: Math.max(0, Math.round(Number(p.likes) || 0)),
+        likedBy: Array.isArray(p.likedBy)
+          ? [...new Set(p.likedBy.map(String))].slice(0, 20)
+          : (p.liked ? ['me'] : []),
+        comments: Array.isArray(p.comments)
+          ? p.comments.filter((c) => c && typeof c.text === 'string').map((c) => ({
+              id: String(c.id || uid('cm')),
+              by: String(c.by || 'me'),
+              text: String(c.text).slice(0, 200),
+              ts: Number(c.ts) || Date.now(),
+            }))
+          : [],
+      }));
+  }
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return base;
+
+      const groups = Array.isArray(saved.groups) && saved.groups.length
+        ? saved.groups.filter((g) => g && typeof g.name === 'string' && g.name.trim()).map((g) => ({
+            id: String(g.id || uid('g')),
+            name: String(g.name).trim().slice(0, 12),
+          }))
+        : base.groups;
+
+      const groupIds = new Set(groups.map((g) => g.id));
+      const fallbackGroup = groups[0].id;
+
+      const cards = Array.isArray(saved.cards)
+        ? saved.cards.filter((c) => c && typeof c.text === 'string' && c.text.trim()).map((c) => ({
+            id: String(c.id || uid('c')),
+            groupId: groupIds.has(c.groupId) ? c.groupId : fallbackGroup,
+            text: String(c.text).trim().slice(0, 300),
+          }))
+        : base.cards;
+
+      const stickers = Array.isArray(saved.stickers)
+        ? saved.stickers.filter((s) => s && typeof s.dataUrl === 'string' && s.dataUrl.startsWith('data:image/')).map((s) => ({
+            id: String(s.id || uid('s')),
+            name: String(s.name || '表情').slice(0, 30),
+            dataUrl: s.dataUrl,
+          }))
+        : base.stickers;
+
+      const legacyMessages = normalizeMessages(saved.messages);
+      let characters = Array.isArray(saved.characters)
+        ? saved.characters
+            .filter((c) => c && typeof c.name === 'string' && c.name.trim())
+            .map((c) => ({
+              id: String(c.id || uid('ch')),
+              name: String(c.name).trim().slice(0, 12),
+              avatar: typeof c.avatar === 'string' && c.avatar.startsWith('data:image/') ? c.avatar : '',
+              messages: normalizeMessages(c.messages),
+              unread: clampInt(c.unread, 0, 999, 0),
+            }))
+        : [{ id: uid('ch'), name: textOr(saved.them, base.them, 12), avatar: '', messages: legacyMessages }];
+      if (!characters.length) characters = base.characters;
+
+      const activeCharId = characters.some((c) => c.id === saved.activeCharId)
+        ? saved.activeCharId
+        : characters[0].id;
+      const activeChar = characters.find((c) => c.id === activeCharId) || characters[0];
+
+      const ss = saved.settings && typeof saved.settings === 'object' ? saved.settings : {};
+      const settings = { ...base.settings };
+      Object.keys(base.settings).forEach((key) => {
+        if (!(key in ss)) return;
+        const bv = base.settings[key];
+        const v = ss[key];
+        if (typeof bv === 'boolean') {
+          if (typeof v === 'boolean') settings[key] = v;
+        } else if (typeof bv === 'number') {
+          settings[key] = clampInt(v, 0, 86400, bv);
+        } else if (typeof bv === 'string') {
+          if (typeof v === 'string') settings[key] = v;
+        }
+      });
+      ['proactiveMinUnit', 'proactiveMaxUnit', 'hangupMinUnit', 'hangupMaxUnit', 'momentPostMinUnit', 'momentPostMaxUnit', 'likeDelayMinUnit', 'likeDelayMaxUnit', 'delayUnit', 'callUnit'].forEach((key) => {
+        if (!['s', 'm', 'h'].includes(settings[key])) settings[key] = base.settings[key];
+      });
+      if (!['text', 'icon', 'off'].includes(settings.proactiveSpecial)) settings.proactiveSpecial = 'off';
+      if (!['text', 'icon', 'off'].includes(settings.readStyle)) settings.readStyle = 'text';
+      if (settings.delayMax < settings.delayMin) {
+        const t = settings.delayMin;
+        settings.delayMin = settings.delayMax;
+        settings.delayMax = t;
+      }
+
+      const patTexts = Array.isArray(saved.patTexts)
+        ? saved.patTexts.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim().slice(0, 40)).slice(0, 60)
+        : base.patTexts;
+
+      const letters = Array.isArray(saved.letters)
+        ? saved.letters.filter((l) => l && (l.from === 'me' || l.from === 'them') && typeof l.text === 'string' && l.text.trim()).map((l) => ({
+            id: String(l.id || uid('l')),
+            from: l.from,
+            text: String(l.text).slice(0, 500),
+            ts: Number(l.ts) || Date.now(),
+          }))
+        : base.letters;
+
+      const moments = normalizeMoments(saved.moments) || base.moments.map((p) => ({
+        ...p,
+        authorId: characters[0].id,
+        comments: [],
+      }));
+
+      return {
+        title: textOr(saved.title, base.title, 20),
+        them: activeChar.name,
+        me: textOr(saved.me, base.me, 12),
+        myAvatar: typeof saved.myAvatar === 'string' && saved.myAvatar.startsWith('data:image/') ? saved.myAvatar : '',
+        background: typeof saved.background === 'string' && saved.background.startsWith('data:image/') ? saved.background : '',
+        myBubbleColor: saved.myBubbleColor === '#0099ff' || !validHex(saved.myBubbleColor) ? base.myBubbleColor : saved.myBubbleColor,
+        themBubbleColor: validHex(saved.themBubbleColor) ? saved.themBubbleColor : base.themBubbleColor,
+        myTextColor: validHex(saved.myTextColor) ? saved.myTextColor : '',
+        themTextColor: validHex(saved.themTextColor) ? saved.themTextColor : '',
+        settings,
+        patTexts,
+        groups,
+        cards,
+        stickers,
+        messages: activeChar.messages,
+        letters,
+        characters,
+        activeCharId,
+        moments,
+      };
+    } catch (e) {
+      return base;
+    }
+  }
+
+  function textOr(value, fallback, max) {
+    return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : fallback;
+  }
+
+  function validHex(value) {
+    return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+  }
+
+  function clampInt(value, min, max, fallback) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function toMs(value, unit) {
+    const factor = unit === 'h' ? 3600000 : unit === 'm' ? 60000 : 1000;
+    return Math.min(2147480000, Math.round(value * factor));
+  }
+
+  function delayRandMs() {
+    const s = state.settings;
+    const a = toMs(s.delayMin, s.delayUnit);
+    const b = toMs(s.delayMax, s.delayUnit);
+    return rand(Math.min(a, b), Math.max(a, b));
+  }
+
+  function fmtDuration(totalSeconds) {
+    const s = Math.max(0, Math.round(totalSeconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return (h ? h + ':' : '') + pad(m) + ':' + pad(sec);
+  }
+
+  function hexToRgb(hex) {
+    const v = hex.replace('#', '');
+    return {
+      r: parseInt(v.slice(0, 2), 16),
+      g: parseInt(v.slice(2, 4), 16),
+      b: parseInt(v.slice(4, 6), 16),
+    };
+  }
+
+  function luminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const f = (c) => {
+      const x = c / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+
+  function textColorFor(hex) {
+    return luminance(hex) > 0.58 ? '#1a1a1a' : '#ffffff';
+  }
+
+  function applyTheme() {
+    const root = document.documentElement;
+    root.style.setProperty('--my-bubble', state.myBubbleColor);
+    root.style.setProperty('--them-bubble', state.themBubbleColor);
+    root.style.setProperty('--my-text', state.myTextColor || textColorFor(state.myBubbleColor));
+    root.style.setProperty('--them-text', state.themTextColor || textColorFor(state.themBubbleColor));
+
+    if (state.background) {
+      messagesEl.style.backgroundImage = 'url("' + state.background + '")';
+      messagesEl.style.backgroundSize = 'cover';
+      messagesEl.style.backgroundPosition = 'center';
+    } else {
+      messagesEl.style.backgroundImage = '';
+      messagesEl.style.backgroundSize = '';
+      messagesEl.style.backgroundPosition = '';
+    }
+    renderBgPreview();
+  }
+
+  let keepAudioCtx = null;
+  let keepWakeLock = null;
+
+  async function applyKeepAlive() {
+    const on = !!state.settings.keepAlive;
+    if (!on) {
+      if (keepAudioCtx) {
+        try { await keepAudioCtx.close(); } catch (e) {}
+        keepAudioCtx = null;
+      }
+      if (keepWakeLock) {
+        try { keepWakeLock.release(); } catch (e) {}
+        keepWakeLock = null;
+      }
+      return;
+    }
+    try {
+      if (!keepAudioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          keepAudioCtx = new AC();
+          const osc = keepAudioCtx.createOscillator();
+          const gain = keepAudioCtx.createGain();
+          gain.gain.value = 0.00001;
+          osc.type = 'sine';
+          osc.frequency.value = 440;
+          osc.connect(gain).connect(keepAudioCtx.destination);
+          osc.start();
+        }
+      }
+      if (keepAudioCtx && keepAudioCtx.state === 'suspended') await keepAudioCtx.resume();
+    } catch (e) {}
+    try {
+      if ('wakeLock' in navigator && !keepWakeLock) {
+        keepWakeLock = await navigator.wakeLock.request('screen');
+        keepWakeLock.addEventListener('release', () => { keepWakeLock = null; });
+      }
+    } catch (e) {}
+  }
+
+  function renderBgPreview() {
+    const preview = $('bgPreview');
+    if (!preview) return;
+    if (state.background) {
+      preview.style.backgroundImage = 'url("' + state.background + '")';
+      preview.style.backgroundSize = 'cover';
+      preview.style.backgroundPosition = 'center';
+    } else {
+      preview.style.backgroundImage = '';
+      preview.style.backgroundSize = '';
+      preview.style.backgroundPosition = '';
+    }
+  }
+
+  function isValidMessage(m) {
+    if (!m || (m.role !== 'me' && m.role !== 'them')) return false;
+    if (m.kind === 'sticker') return typeof m.stickerId === 'string';
+    if (m.kind === 'question') return typeof m.text === 'string' && Array.isArray(m.options);
+    return typeof m.text === 'string';
+  }
+
+  function normalizeMessage(m) {
+    const kinds = ['text', 'sticker', 'question', 'call', 'system', 'redpacket', 'transfer'];
+    const base = {
+      id: String(m.id || uid('m')),
+      role: m.role,
+      kind: kinds.includes(m.kind) ? m.kind : 'text',
+      text: typeof m.text === 'string' ? m.text.slice(0, 300) : '',
+      ts: Number(m.ts) || Date.now(),
+    };
+    if (base.kind === 'sticker') {
+      base.stickerId = String(m.stickerId);
+      base.text = '';
+    } else if (base.kind === 'question') {
+      base.options = (Array.isArray(m.options) ? m.options : []).map((o) => String(o).slice(0, 100));
+      base.multi = Boolean(m.multi);
+      base.selected = Array.isArray(m.selected) ? m.selected.map(Number).filter((n) => n >= 0 && n < base.options.length) : [];
+    } else if (base.kind === 'redpacket' || base.kind === 'transfer') {
+      base.text = '';
+      base.amount = Math.max(0, Number(m.amount) || 0);
+      base.received = Boolean(m.received);
+      if (typeof m.greeting === 'string' && m.greeting.trim()) base.greeting = m.greeting.slice(0, 20);
+    } else if (base.kind === 'text') {
+      if (m.quote && typeof m.quote.text === 'string' && m.quote.text.trim()) {
+        base.quote = { text: m.quote.text.slice(0, 80) };
+      }
+      if (m.read) base.read = true;
+      if (m.proactive) base.proactive = true;
+    }
+    return base;
+  }
+
+  function saveState() {
+    try {
+      const c = activeChar();
+      if (c) {
+        c.messages = state.messages;
+        c.name = state.them;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      showToast('保存失败，本机存储空间可能已满');
+      return false;
+    }
+  }
+
+  function activeChar() {
+    if (!Array.isArray(state.characters) || !state.characters.length) return null;
+    return state.characters.find((c) => c.id === state.activeCharId) || state.characters[0];
+  }
+
+  function charById(id) {
+    return state.characters.find((c) => c.id === id) || null;
+  }
+
+  function authorName(id) {
+    if (id === 'me') return state.me;
+    const c = charById(id);
+    return c ? c.name : '梦角';
+  }
+
+  function authorAvatar(id) {
+    if (id === 'me') return state.myAvatar;
+    const c = charById(id);
+    return c ? c.avatar : '';
+  }
+
+  function setAvatar(el, name, url) {
+    el.textContent = '';
+    if (url) {
+      el.style.backgroundImage = 'url("' + url + '")';
+    } else {
+      el.style.backgroundImage = '';
+      el.textContent = initialOf(name);
+    }
+  }
+
+  function uid(prefix) {
+    return (prefix || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  // ---------- helpers ----------
+  function showToast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+  }
+
+  function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function wait(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatSep(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (d.toDateString() === now.toDateString()) return hm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+  }
+
+  function initialOf(name) {
+    return (name || '字').trim().slice(0, 1) || '字';
+  }
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+  }
+
+  function groupName(id) {
+    const g = state.groups.find((x) => x.id === id);
+    return g ? g.name : '未分组';
+  }
+
+  // ---------- header ----------
+  function renderHeader() {
+    document.title = state.title;
+    $('appTitle').textContent = state.title;
+    $('themName').textContent = state.them;
+    document.querySelectorAll('.msg-avatar.them').forEach((n) => { n.textContent = initialOf(state.them); });
+    document.querySelectorAll('.msg-avatar.me').forEach((n) => { n.textContent = initialOf(state.me); });
+  }
+
+  // ---------- conversations ----------
+  function lastTsOf(c) {
+    const m = c.messages[c.messages.length - 1];
+    return m ? m.ts : 0;
+  }
+
+  function convPreview(c) {
+    const m = c.messages[c.messages.length - 1];
+    if (!m) return '还没有消息';
+    if (m.kind === 'sticker') return '[表情]';
+    if (m.kind === 'call') return '[' + m.text + ']';
+    if (m.kind === 'question') return '[问问你]';
+    return m.text;
+  }
+
+  function convTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) return pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '/' + d.getDate();
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+
+  function quoteTextOf(msg) {
+    const kind = msg.kind || 'text';
+    if (kind === 'sticker') {
+      const st = state.stickers.find((s) => s.id === msg.stickerId);
+      return '[表情]' + (st && st.name ? ' ' + st.name : '');
+    }
+    if (kind === 'transfer') return '[转账] ¥' + (Number(msg.amount) || 0).toFixed(2);
+    if (kind === 'redpacket') return '[红包] ' + (msg.greeting || '恭喜发财，大吉大利');
+    return msg.text || '';
+  }
+
+  function setPendingQuote(msg) {
+    pendingQuote = { text: quoteTextOf(msg).slice(0, 60) };
+    $('quoteBarText').textContent = pendingQuote.text;
+    $('quoteBar').classList.remove('hidden');
+    inputEl.focus();
+  }
+
+  function clearPendingQuote() {
+    pendingQuote = null;
+    const bar = $('quoteBar');
+    if (bar) bar.classList.add('hidden');
+  }
+
+  function closeMsgMenu() {
+    const menu = $('msgMenu');
+    if (menu) menu.classList.add('hidden');
+    menuMsg = null;
+  }
+
+  function openMsgMenu(row) {
+    const msg = state.messages.find((m) => m.id === row.dataset.id);
+    if (!msg) return;
+    menuMsg = msg;
+    const menu = $('msgMenu');
+    menu.querySelector('[data-act="quote"]').classList.toggle('hidden', msg.kind === 'system' || msg.kind === 'call');
+    menu.querySelector('[data-act="copy"]').classList.toggle('hidden', !msg.text);
+    menu.classList.remove('hidden');
+    const r = row.getBoundingClientRect();
+    const mw = menu.offsetWidth;
+    const mh = menu.offsetHeight;
+    let left = Math.min(Math.max(8, r.left + 12), window.innerWidth - mw - 8);
+    let top = r.top - mh - 8;
+    if (top < 52) top = Math.min(r.bottom + 8, window.innerHeight - mh - 8);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    menuOpenedAt = Date.now();
+  }
+
+  function bannerPreview(msg) {
+    const kind = msg.kind || 'text';
+    if (kind === 'sticker') return '[表情]';
+    if (kind === 'transfer') return '[转账] ¥' + (Number(msg.amount) || 0).toFixed(2);
+    if (kind === 'redpacket') return '[红包] ' + (msg.greeting || '恭喜发财，大吉大利');
+    return msg.text || '';
+  }
+
+  function hideMsgBanner() {
+    const el = $('msgBanner');
+    if (!el) return;
+    el.classList.add('hidden');
+    clearTimeout(bannerTimer);
+    bannerTimer = null;
+  }
+
+  function showMsgBanner(c, msg) {
+    const el = $('msgBanner');
+    if (!el) return;
+    el.dataset.charId = c.id;
+    setAvatar($('msgBannerAvatar'), c.name, c.avatar);
+    $('msgBannerName').textContent = c.name;
+    $('msgBannerText').textContent = bannerPreview(msg);
+    el.classList.remove('hidden');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(hideMsgBanner, 4200);
+  }
+
+  function totalUnread() {
+    return state.characters.reduce((n, c) => n + (c.unread || 0), 0);
+  }
+
+  function renderTabBadge() {
+    const badge = $('tabBadge');
+    if (!badge) return;
+    const n = totalUnread();
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.classList.toggle('hidden', n === 0);
+  }
+
+  function renderConvList() {
+    const box = $('convList');
+    if (!box) return;
+    renderTabBadge();
+    box.textContent = '';
+
+    const q = ($('convSearch').value || '').trim().toLowerCase();
+    const chars = state.characters
+      .slice()
+      .sort((a, b) => lastTsOf(b) - lastTsOf(a))
+      .filter((c) => {
+        if (!q) return true;
+        if (c.name.toLowerCase().includes(q)) return true;
+        return c.messages.some((m) => m.kind === 'text' && m.text.toLowerCase().includes(q));
+      });
+
+    if (!chars.length) {
+      const empty = document.createElement('div');
+      empty.className = 'conv-empty';
+      empty.textContent = q ? '没有找到相关消息' : '还没有梦角，点右上角 + 添加一个';
+      box.appendChild(empty);
+      return;
+    }
+
+    chars.forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'conv-row';
+
+      const av = document.createElement('div');
+      av.className = 'conv-avatar';
+      setAvatar(av, c.name, c.avatar);
+      if (c.unread) {
+        const dot = document.createElement('i');
+        dot.className = 'conv-dot';
+        av.appendChild(dot);
+      }
+
+      const main = document.createElement('div');
+      main.className = 'conv-main';
+      const top = document.createElement('div');
+      top.className = 'conv-top';
+      const name = document.createElement('div');
+      name.className = 'conv-name';
+      name.textContent = c.name;
+      const time = document.createElement('div');
+      time.className = 'conv-time';
+      time.textContent = convTime(lastTsOf(c));
+      top.appendChild(name);
+      top.appendChild(time);
+      const preview = document.createElement('div');
+      preview.className = 'conv-preview';
+      preview.textContent = convPreview(c);
+
+      main.appendChild(top);
+      main.appendChild(preview);
+      row.appendChild(av);
+      row.appendChild(main);
+      row.addEventListener('click', () => openChat(c.id));
+      box.appendChild(row);
+    });
+  }
+
+  function renderContacts() {
+    const box = $('contactList');
+    if (!box) return;
+    box.textContent = '';
+    if (!state.characters.length) {
+      const empty = document.createElement('div');
+      empty.className = 'conv-empty';
+      empty.textContent = '还没有梦角，点右上角 + 添加一个';
+      box.appendChild(empty);
+      return;
+    }
+    state.characters.forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'contact-row';
+      const av = document.createElement('div');
+      av.className = 'conv-avatar';
+      setAvatar(av, c.name, c.avatar);
+      if (c.unread) {
+        const dot = document.createElement('i');
+        dot.className = 'conv-dot';
+        av.appendChild(dot);
+      }
+      const name = document.createElement('div');
+      name.className = 'contact-name';
+      name.textContent = c.name;
+      const arrow = document.createElement('span');
+      arrow.className = 'contact-arrow';
+      arrow.textContent = '›';
+      row.appendChild(av);
+      row.appendChild(name);
+      row.appendChild(arrow);
+      row.addEventListener('click', () => openChat(c.id));
+      box.appendChild(row);
+    });
+  }
+
+  function openChat(charId) {
+    const c = charById(charId);
+    if (!c) return;
+    cancelReplies();
+    clearPendingQuote();
+    closeMsgMenu();
+    state.activeCharId = c.id;
+    state.messages = c.messages;
+    state.them = c.name;
+    if (c.unread) {
+      c.unread = 0;
+      saveState();
+    }
+    activeTab = 'chat';
+    document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
+    $('pageChat').classList.remove('hidden');
+    $('app').classList.add('chat-open');
+    renderHeader();
+    renderMessages();
+    scrollToBottom();
+  }
+
+  function showMessageList() {
+    saveState();
+    clearPendingQuote();
+    activeTab = 'messages';
+    $('app').classList.remove('chat-open');
+    switchTab('messages');
+  }
+
+  // ---------- messages ----------
+  function timeSep(ts) {
+    const el = document.createElement('div');
+    el.className = 'time-sep';
+    el.textContent = formatSep(ts);
+    return el;
+  }
+
+  function renderMessages() {
+    messagesEl.textContent = '';
+    hideTyping();
+
+    if (!state.messages.length) {
+      const hint = document.createElement('div');
+      hint.className = 'chat-hint';
+      const b = document.createElement('b');
+      b.textContent = '发一句话试试';
+      hint.appendChild(b);
+      hint.appendChild(document.createTextNode('对方会从字卡库和表情包里随机回你'));
+      messagesEl.appendChild(hint);
+      return;
+    }
+
+    let prevTs = 0;
+    state.messages.forEach((m) => {
+      if (!prevTs || m.ts - prevTs > 5 * 60 * 1000) messagesEl.appendChild(timeSep(m.ts));
+      messagesEl.appendChild(buildMessage(m));
+      prevTs = m.ts;
+    });
+    scrollToBottom();
+  }
+
+  function buildMessage(msg) {
+    if (msg.kind === 'call') {
+      const record = document.createElement('div');
+      record.className = 'call-record';
+      record.textContent = msg.text;
+      return record;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'msg ' + (msg.role === 'me' ? 'me' : 'them');
+    row.dataset.id = msg.id;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar ' + (msg.role === 'me' ? 'me' : 'them');
+    setAvatar(avatar, msg.role === 'me' ? state.me : state.them, msg.role === 'me' ? state.myAvatar : (activeChar() ? activeChar().avatar : ''));
+    if (msg.role === 'them') avatar.addEventListener('dblclick', patThem);
+    row.appendChild(avatar);
+
+    if (msg.kind === 'system') {
+      row.removeChild(avatar);
+      row.className = 'call-record';
+      row.textContent = msg.text;
+      return row;
+    }
+
+    if (msg.kind === 'redpacket' || msg.kind === 'transfer') {
+      row.appendChild(buildPacketBubble(msg));
+      return row;
+    }
+
+    if (msg.kind === 'sticker') {
+      const sticker = state.stickers.find((s) => s.id === msg.stickerId);
+      if (sticker) {
+        const img = document.createElement('img');
+        img.className = 'sticker-media';
+        img.src = sticker.dataUrl;
+        img.alt = sticker.name || '表情';
+        row.appendChild(img);
+      } else {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = '（表情已删除）';
+        row.appendChild(bubble);
+      }
+      return row;
+    }
+
+    if (msg.kind === 'question') {
+      row.appendChild(buildQuestionBubble(msg));
+      return row;
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    if (msg.quote && msg.quote.text) {
+      const quote = document.createElement('div');
+      quote.className = 'quote-block';
+      quote.textContent = msg.quote.text;
+      bubble.appendChild(quote);
+    }
+    bubble.appendChild(document.createTextNode(msg.text));
+    if (msg.role === 'them' && msg.proactive && state.settings.proactiveSpecial !== 'off') {
+      const tag = document.createElement('span');
+      tag.className = 'proactive-tag';
+      tag.textContent = state.settings.proactiveSpecial === 'icon' ? '※' : '启讯';
+      bubble.appendChild(tag);
+    }
+    if (msg.role === 'me') {
+      const wrap = document.createElement('div');
+      wrap.className = 'bubble-wrap';
+      wrap.appendChild(bubble);
+      if (msg.read && state.settings.readStyle !== 'off') {
+        const mark = document.createElement('span');
+        mark.className = 'read-mark';
+        mark.textContent = state.settings.readStyle === 'icon' ? '★' : '已读';
+        wrap.appendChild(mark);
+      }
+      row.appendChild(wrap);
+      return row;
+    }
+    row.appendChild(bubble);
+    return row;
+  }
+
+  function buildPacketBubble(msg) {
+    const bubble = document.createElement('div');
+    bubble.className = 'packet-bubble ' + msg.kind + (msg.received ? ' is-received' : '');
+    let statusEl = null;
+
+    if (msg.kind === 'transfer') {
+      const check = document.createElement('div');
+      check.className = 'transfer-check';
+      check.textContent = '✓';
+
+      const body = document.createElement('div');
+      body.className = 'transfer-body';
+
+      const amount = document.createElement('div');
+      amount.className = 'transfer-amount';
+      amount.textContent = '¥' + Number(msg.amount || 0).toFixed(2);
+
+      const status = document.createElement('div');
+      status.className = 'transfer-status';
+      status.textContent = msg.role === 'me'
+        ? (msg.received ? '已收款' : '等待对方收款')
+        : (msg.received ? '已被接收' : '请收款');
+      statusEl = status;
+
+      const label = document.createElement('div');
+      label.className = 'transfer-label';
+      label.textContent = '转账';
+
+      body.appendChild(amount);
+      body.appendChild(status);
+      body.appendChild(label);
+      bubble.appendChild(check);
+      bubble.appendChild(body);
+    } else {
+      const icon = document.createElement('div');
+      icon.className = 'packet-icon';
+      icon.innerHTML = '<svg viewBox="0 0 40 50" aria-hidden="true">' +
+        '<rect x="1.5" y="2" width="37" height="46" rx="4" fill="#e8433a"/>' +
+        '<path d="M1.5 9c0-4 2-7 5-7h27c3 0 5 3 5 7v2.5c-7 5.6-13.4 8.2-18.5 8.2S8.5 17.1 1.5 11.5z" fill="#f4675a"/>' +
+        '<path d="M1.5 11.5C8.5 17.1 14.9 19.7 20 19.7s11.5-2.6 18.5-8.2" fill="none" stroke="#cf322a" stroke-width="1.1"/>' +
+        '<circle cx="20" cy="29" r="7.6" fill="#f8d06b"/>' +
+        '<circle cx="20" cy="29" r="6.1" fill="#f4bd45"/>' +
+        '<text x="20" y="32.6" text-anchor="middle" font-size="9" font-weight="700" fill="#a8261d">福</text>' +
+        '</svg>';
+
+      const body = document.createElement('div');
+      body.className = 'packet-body';
+
+      const title = document.createElement('div');
+      title.className = 'packet-title';
+      title.textContent = msg.greeting || '恭喜发财，大吉大利';
+
+      const sub = document.createElement('div');
+      sub.className = 'packet-sub';
+      sub.textContent = msg.role === 'me'
+        ? (msg.received ? '已领取' : '微信红包')
+        : (msg.received ? '已领取' : '领取红包');
+      statusEl = sub;
+
+      body.appendChild(title);
+      body.appendChild(sub);
+      bubble.appendChild(icon);
+      bubble.appendChild(body);
+    }
+
+    if (msg.role !== 'me') {
+      bubble.addEventListener('click', () => {
+        if (msg.received) return;
+        msg.received = true;
+        saveState();
+        bubble.classList.add('is-received');
+        if (statusEl) statusEl.textContent = msg.kind === 'transfer' ? '已收款' : '已领取';
+      });
+    }
+    return bubble;
+  }
+
+  function buildQuestionBubble(msg) {
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble question-bubble' + (textColorFor(state.myBubbleColor) === '#1a1a1a' ? ' light-bubble' : '');
+
+    const q = document.createElement('div');
+    q.className = 'q-text';
+    q.textContent = msg.text;
+    bubble.appendChild(q);
+
+    const opts = document.createElement('div');
+    opts.className = 'q-options';
+    msg.options.forEach((text, i) => {
+      const opt = document.createElement('div');
+      opt.className = 'q-option' + (msg.selected.includes(i) ? ' is-picked' : '');
+      const letter = document.createElement('b');
+      letter.textContent = String.fromCharCode(65 + i);
+      const span = document.createElement('span');
+      span.textContent = text;
+      opt.appendChild(letter);
+      opt.appendChild(span);
+      opts.appendChild(opt);
+    });
+    bubble.appendChild(opts);
+
+    const foot = document.createElement('div');
+    foot.className = 'q-foot';
+    foot.textContent = (msg.multi ? '多选' : '单选') + (msg.selected.length ? ' · 已回答' : ' · 等待回答');
+    bubble.appendChild(foot);
+    return bubble;
+  }
+
+  function appendMessage(msg, prev) {
+    const hint = messagesEl.querySelector('.chat-hint');
+    if (hint) hint.remove();
+    if (!prev || msg.ts - prev.ts > 5 * 60 * 1000) messagesEl.appendChild(timeSep(msg.ts));
+    messagesEl.appendChild(buildMessage(msg));
+    scrollToBottom();
+  }
+
+  function pushMsg(msg) {
+    const prev = state.messages[state.messages.length - 1];
+    const owner = activeChar();
+    state.messages.push(msg);
+    if (state.messages.length > 400) state.messages = state.messages.slice(-400);
+    if (msg.role !== 'me' && owner) {
+      const viewing = activeTab === 'chat' && !document.hidden;
+      if (!viewing) {
+        owner.unread = Math.min(999, (owner.unread || 0) + 1);
+        const kind = msg.kind || 'text';
+        if (['text', 'sticker', 'transfer', 'redpacket'].includes(kind)) showMsgBanner(owner, msg);
+      }
+    }
+    saveState();
+    renderTabBadge();
+    if (activeTab === 'messages') renderConvList();
+    if (activeTab === 'contacts') renderContacts();
+    if (activeTab === 'chat') appendMessage(msg, prev);
+    return msg;
+  }
+
+  function newText(role, text, quote, opts) {
+    const msg = { id: uid('m'), role, kind: 'text', text: text.slice(0, 300), ts: Date.now() };
+    if (quote && quote.text) msg.quote = { text: quote.text.slice(0, 80) };
+    if (opts && opts.proactive) msg.proactive = true;
+    return msg;
+  }
+
+  function pushText(role, text, quote, opts) {
+    return pushMsg(newText(role, text, quote, opts));
+  }
+
+  function pushSystem(text) {
+    return pushMsg({ id: uid('m'), role: 'them', kind: 'system', text, ts: Date.now() });
+  }
+
+  function pushSticker(role, sticker, opts) {
+    const msg = { id: uid('m'), role, kind: 'sticker', stickerId: sticker.id, text: '', ts: Date.now() };
+    if (opts && opts.proactive) msg.proactive = true;
+    return pushMsg(msg);
+  }
+
+  // ---------- typing ----------
+  function showTyping() {
+    if (typingEl) return;
+    const row = document.createElement('div');
+    row.className = 'msg them';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar them';
+    const c = activeChar();
+    setAvatar(avatar, state.them, c ? c.avatar : '');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'typing-bubble';
+    bubble.appendChild(document.createElement('i'));
+    bubble.appendChild(document.createElement('i'));
+    bubble.appendChild(document.createElement('i'));
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    typingEl = row;
+    messagesEl.appendChild(row);
+    statusEl.textContent = '正在输入…';
+    statusEl.classList.add('typing');
+    scrollToBottom();
+  }
+
+  function hideTyping() {
+    if (typingEl && typingEl.parentNode) typingEl.remove();
+    typingEl = null;
+    statusEl.textContent = '在线';
+    statusEl.classList.remove('typing');
+  }
+
+  // ---------- reply engine ----------
+  function cancelReplies() {
+    seqToken += 1;
+    clearTimeout(replyTimer);
+    replyTimer = null;
+    hideTyping();
+  }
+
+  function replyPoolEmpty() {
+    return !state.cards.length && !state.stickers.length;
+  }
+
+  function scheduleReplies() {
+    cancelReplies();
+    const token = seqToken;
+
+    if (replyPoolEmpty()) {
+      showToast('字卡库和表情包都是空的，先去添加一些');
+      return;
+    }
+
+    showTyping();
+    replyTimer = setTimeout(async () => {
+      if (token !== seqToken) return;
+      const s = state.settings;
+      if (s.readNoReply && rand(1, 100) <= s.noReplyChance) {
+        hideTyping();
+        markLastUserRead();
+        lastActivity = Date.now();
+        return;
+      }
+      markLastUserRead();
+      const count = rand(1, 3);
+
+      for (let i = 0; i < count; i++) {
+        if (token !== seqToken) return;
+        hideTyping();
+        sendRandomReply();
+
+        if (i < count - 1) {
+          showTyping();
+          await wait(delayRandMs());
+          if (token !== seqToken) return;
+        }
+      }
+      hideTyping();
+    }, delayRandMs());
+  }
+
+  function markLastUserRead() {
+    const style = state.settings.readStyle;
+    if (style === 'off') return;
+    const msg = [...state.messages].reverse().find((m) => m.role === 'me' && m.kind === 'text');
+    if (!msg || msg.read) return;
+    msg.read = true;
+    saveState();
+    if (activeTab !== 'chat') return;
+    const row = messagesEl.querySelector('.msg.me[data-id="' + msg.id + '"]');
+    const wrap = row && row.querySelector('.bubble-wrap');
+    if (wrap && !wrap.querySelector('.read-mark')) {
+      const mark = document.createElement('span');
+      mark.className = 'read-mark';
+      mark.textContent = style === 'icon' ? '★' : '已读';
+      wrap.appendChild(mark);
+    }
+  }
+
+  function pickQuote() {
+    if (!state.settings.quoteEnabled) return null;
+    const mine = [...state.messages].reverse().find((m) => m.role === 'me' && m.kind === 'text' && m.text);
+    if (!mine) return null;
+    if (rand(1, 100) > state.settings.quoteChance) return null;
+    return { text: mine.text };
+  }
+
+  function randomPatText() {
+    const list = state.patTexts || [];
+    return list.length ? list[rand(0, list.length - 1)] : '';
+  }
+
+  function patThem() {
+    if (activeTab !== 'chat') return;
+    pushSystem('你拍了拍' + state.them);
+  }
+
+  function maybeScheduleRecall(msg) {
+    const s = state.settings;
+    if (!s.recallEnabled || !msg || msg.kind !== 'text' || msg.role !== 'them') return;
+    if (rand(1, 100) > s.recallChance) return;
+    const delay = rand(5000, 90000);
+    setTimeout(() => {
+      let holder = null;
+      let index = -1;
+      state.characters.forEach((ch) => {
+        const i = ch.messages.findIndex((m) => m.id === msg.id);
+        if (i >= 0) { holder = ch; index = i; }
+      });
+      if (!holder || index < 0) return;
+      const original = holder.messages[index].text || '';
+      holder.messages[index] = {
+        id: msg.id,
+        role: 'them',
+        kind: 'system',
+        text: s.recallIntercept ? '（已拦截）对方想撤回一条消息：' + original : '对方撤回了一条消息',
+        ts: Date.now(),
+      };
+      saveState();
+      if (holder.id === state.activeCharId && activeTab === 'chat') renderMessages();
+      if (activeTab === 'messages') renderConvList();
+    }, delay);
+  }
+
+  function sendRandomReply(opts) {
+    opts = opts || {};
+    const s = state.settings;
+    const useSticker = state.stickers.length && (!state.cards.length || Math.random() < 0.32);
+    if (useSticker) {
+      pushSticker('them', state.stickers[Math.floor(Math.random() * state.stickers.length)], opts);
+    } else if (state.cards.length) {
+      let text = state.cards[Math.floor(Math.random() * state.cards.length)].text;
+      if (s.combineEnabled && state.cards.length > 1 && rand(1, 100) <= s.combineChance) {
+        const min = Math.max(2, Math.min(s.combineMin, s.combineMax));
+        const max = Math.max(min, Math.max(s.combineMin, s.combineMax));
+        const n = Math.min(rand(min, max), state.cards.length);
+        const parts = [];
+        for (let i = 0; i < n; i++) parts.push(state.cards[rand(0, state.cards.length - 1)].text);
+        text = parts.join('　');
+      }
+      const msg = pushText('them', text, opts.proactive ? null : pickQuote(), opts);
+      if (!opts.proactive) maybeScheduleRecall(msg);
+    }
+    lastActivity = Date.now();
+
+    if (!opts.proactive && rand(1, 100) <= s.patChance) {
+      const token = seqToken;
+      setTimeout(() => {
+        if (token === seqToken && activeTab === 'chat') {
+          pushSystem(state.them + '拍了拍你：' + randomPatText());
+        }
+      }, 900);
+    }
+  }
+
+  // ---------- proactive messages & calls ----------
+  function scheduleNextProactive() {
+    const s = state.settings;
+    const min = Math.max(1000, toMs(s.proactiveMin, s.proactiveMinUnit));
+    const max = Math.max(min, toMs(s.proactiveMax, s.proactiveMaxUnit));
+    nextProactiveAt = Date.now() + rand(min, max);
+  }
+
+  function pushPacket(kind) {
+    const amount = kind === 'redpacket' ? rand(1, 88) : Math.round(rand(520, 5200)) / 100;
+    pushMsg({ id: uid('m'), role: 'them', kind, amount, received: false, text: '', ts: Date.now() });
+  }
+
+  let packetKind = 'redpacket';
+
+  function openPacketCompose(kind) {
+    packetKind = kind === 'transfer' ? 'transfer' : 'redpacket';
+    const c = activeChar();
+    const peerName = c ? c.name : state.them;
+    $('packetMask').dataset.kind = packetKind;
+    $('packetTitle').textContent = packetKind === 'transfer' ? '转账' : '发红包';
+    $('payLabel').textContent = packetKind === 'transfer' ? '转账金额' : '红包金额';
+    $('payPeerName').textContent = (packetKind === 'transfer' ? '转账给 ' : '发给 ') + peerName;
+    setAvatar($('payPeerAvatar'), peerName, c ? c.avatar : '');
+    $('packetAmount').value = '';
+    $('packetGreeting').value = '';
+    $('packetGreeting').placeholder = packetKind === 'transfer' ? '添加转账说明' : '恭喜发财，大吉大利';
+    $('packetSend').textContent = packetKind === 'transfer' ? '转账' : '塞钱进红包';
+    $('packetMask').classList.remove('hidden');
+  }
+
+  function closePacketCompose() {
+    $('packetMask').classList.add('hidden');
+  }
+
+  function pressPayKey(key) {
+    const input = $('packetAmount');
+    let v = input.value;
+    if (key === 'del') {
+      v = v.slice(0, -1);
+    } else if (key === '.') {
+      if (v.includes('.')) return;
+      v = v ? v + '.' : '0.';
+    } else {
+      if (v.includes('.') && v.split('.')[1].length >= 2) return;
+      if (!v.includes('.') && v.replace('.', '').length >= 8) return;
+      v = v === '0' ? key : v + key;
+    }
+    input.value = v;
+  }
+
+  function sendPacketMine() {
+    const amount = Math.round(Number($('packetAmount').value) * 100) / 100;
+    const max = packetKind === 'transfer' ? 200000 : 200;
+    if (!isFinite(amount) || amount < 0.01 || amount > max) {
+      showToast('金额需在 0.01 ~ ' + max + ' 元之间');
+      return;
+    }
+    const kind = packetKind;
+    const greeting = $('packetGreeting').value.trim().slice(0, 20);
+    const msg = pushMsg({
+      id: uid('m'),
+      role: 'me',
+      kind,
+      amount,
+      greeting: kind === 'redpacket' ? (greeting || '恭喜发财，大吉大利') : greeting,
+      received: false,
+      text: '',
+      ts: Date.now(),
+    });
+    closePacketCompose();
+    showToast(kind === 'redpacket' ? '红包已发出' : '转账已发出');
+    setTimeout(() => {
+      const holder = state.characters.find((c) => c.messages.some((m) => m.id === msg.id));
+      if (!holder) return;
+      msg.received = true;
+      holder.messages.push({
+        id: uid('m'),
+        role: 'them',
+        kind: 'system',
+        text: holder.name + (kind === 'redpacket' ? '领取了你的红包' : '已收款'),
+        ts: Date.now(),
+      });
+      saveState();
+      if (holder.id === state.activeCharId && activeTab === 'chat') renderMessages();
+      if (activeTab === 'messages') renderConvList();
+    }, rand(1500, 4000));
+  }
+
+  function sendProactiveAction() {
+    const s = state.settings;
+    if (rand(1, 100) <= s.redPacketChance) { pushPacket('redpacket'); return; }
+    if (rand(1, 100) <= s.transferChance) { pushPacket('transfer'); return; }
+    showTyping();
+    const token = seqToken;
+    setTimeout(() => {
+      if (token !== seqToken || callState !== 'idle') { hideTyping(); return; }
+      hideTyping();
+      sendRandomReply({ proactive: true });
+    }, rand(800, 2000));
+  }
+
+  function proactiveTick() {
+    if (activeTab !== 'chat') return;
+    if (callState !== 'idle' || typingEl) return;
+    if (!state.messages.length) return;
+    if (Date.now() - lastActivity < 60000) return;
+    if (!nextProactiveAt) scheduleNextProactive();
+    if (Date.now() < nextProactiveAt) return;
+    scheduleNextProactive();
+
+    const chance = state.settings.proactiveChance;
+    if (chance <= 0 || rand(1, 100) > chance) return;
+    if (replyPoolEmpty()) return;
+    sendProactiveAction();
+  }
+
+  function callTick() {
+    if (activeTab !== 'chat') return;
+    if (callState !== 'idle' || !state.settings.callEnabled) return;
+    if (!state.messages.length) return;
+
+    const interval = toMs(state.settings.callInterval, state.settings.callUnit);
+    if (Date.now() - lastCallAt < interval) return;
+    if (Date.now() - lastActivity < 30000) return;
+    lastCallAt = Date.now();
+    if (rand(1, 100) > state.settings.callChance) return;
+    startCall('incoming');
+  }
+
+  function startCall(direction) {
+    if (callState !== 'idle') return;
+    callState = direction;
+    callMinimized = false;
+    closePanels();
+
+    const c = activeChar();
+    setAvatar($('callAvatar'), state.them, c ? c.avatar : '');
+    $('callName').textContent = state.them;
+    $('miniCall').classList.add('hidden');
+    $('callScreen').classList.remove('hidden');
+    $('callRinging').classList.remove('hidden');
+    $('callOngoing').classList.add('hidden');
+    $('acceptAction').classList.toggle('hidden', direction === 'outgoing');
+    $('btnCallDecline').parentNode.lastElementChild.textContent = direction === 'outgoing' ? '取消' : '挂断';
+    $('callStatus').textContent = direction === 'incoming' ? '邀请你语音通话…' : '正在呼叫…';
+
+    callMuted = false;
+    $('btnCallMute').classList.remove('is-on');
+    $('btnCallMute').parentNode.lastElementChild.textContent = '静音';
+
+    clearTimeout(callTimeout);
+    clearTimeout(callAnswerTimer);
+    clearTimeout(callAutoHangupTimer);
+
+    if (direction === 'incoming') {
+      callTimeout = setTimeout(() => {
+        if (callState === 'incoming') endCall('missed');
+      }, 30000);
+    } else {
+      callAnswerTimer = setTimeout(() => {
+        if (callState === 'outgoing') connectCall();
+      }, rand(2500, 4000));
+    }
+  }
+
+  function connectCall() {
+    if (callState !== 'incoming' && callState !== 'outgoing') return;
+    clearTimeout(callTimeout);
+    clearTimeout(callAnswerTimer);
+    callState = 'active';
+    callStartedAt = Date.now();
+
+    $('callRinging').classList.add('hidden');
+    $('callOngoing').classList.remove('hidden');
+    $('callStatus').textContent = '通话中 00:00';
+
+    clearInterval(callTimer);
+    callTimer = setInterval(() => {
+      const seconds = Math.floor((Date.now() - callStartedAt) / 1000);
+      const text = fmtDuration(seconds);
+      $('callStatus').textContent = '通话中 ' + text;
+      $('miniTime').textContent = text;
+    }, 1000);
+
+    clearTimeout(callAutoHangupTimer);
+    if (state.settings.autoHangup && rand(1, 100) <= state.settings.hangupChance) {
+      const delay = rand(
+        Math.max(1000, toMs(state.settings.hangupMin, state.settings.hangupMinUnit)),
+        Math.max(1000, toMs(state.settings.hangupMax, state.settings.hangupMaxUnit))
+      );
+      callAutoHangupTimer = setTimeout(() => {
+        if (callState === 'active') endCall('remote');
+      }, delay);
+    }
+  }
+
+  function minimizeCall() {
+    if (callState !== 'active') return;
+    callMinimized = true;
+    const c = activeChar();
+    setAvatar($('miniAvatar'), state.them, c ? c.avatar : '');
+    $('miniName').textContent = state.them;
+    $('miniTime').textContent = fmtDuration(Math.floor((Date.now() - callStartedAt) / 1000));
+    $('callScreen').classList.add('hidden');
+    $('miniCall').classList.remove('hidden');
+  }
+
+  function restoreCall() {
+    if (callState !== 'active') return;
+    callMinimized = false;
+    $('miniCall').classList.add('hidden');
+    $('callScreen').classList.remove('hidden');
+  }
+
+  function endCall(reason) {
+    if (callState === 'idle') return;
+    const wasActive = callState === 'active';
+    const duration = wasActive ? Math.max(1, Math.round((Date.now() - callStartedAt) / 1000)) : 0;
+
+    clearInterval(callTimer);
+    clearTimeout(callTimeout);
+    clearTimeout(callAnswerTimer);
+    clearTimeout(callAutoHangupTimer);
+    callState = 'idle';
+    callMinimized = false;
+    lastCallAt = Date.now();
+    $('callScreen').classList.add('hidden');
+    $('miniCall').classList.add('hidden');
+
+    let text;
+    if (reason === 'missed') text = '未接来电';
+    else if (reason === 'declined') text = wasActive ? '通话时长 ' + fmtDuration(duration) : '已拒绝来电';
+    else if (reason === 'canceled') text = '已取消通话';
+    else if (reason === 'remote') text = '对方挂断了电话 · 通话时长 ' + fmtDuration(duration);
+    else text = '通话时长 ' + fmtDuration(duration);
+
+    pushMsg({ id: uid('m'), role: 'them', kind: 'call', text, ts: Date.now() });
+  }
+
+  function toggleMute() {
+    callMuted = !callMuted;
+    $('btnCallMute').classList.toggle('is-on', callMuted);
+    $('btnCallMute').parentNode.lastElementChild.textContent = callMuted ? '取消静音' : '静音';
+  }
+
+  // ---------- send text ----------
+  function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    inputEl.value = '';
+    updateSendBtn();
+    inputEl.focus();
+    closePanels();
+    lastActivity = Date.now();
+    pushText('me', text, pendingQuote);
+    clearPendingQuote();
+    maybeAbsorb(text);
+    scheduleReplies();
+  }
+
+  function maybeAbsorb(text) {
+    const s = state.settings;
+    if (!s.absorbEnabled || rand(1, 100) > s.absorbChance) return;
+    const group = state.groups[0];
+    const clean = text.trim().slice(0, 120);
+    if (!group || !clean) return;
+    if (state.cards.some((c) => c.text === clean)) return;
+    state.cards.push({ id: uid('c'), groupId: group.id, text: clean });
+    saveState();
+    pushSystem('对方把你的这句话收进了字卡');
+  }
+
+  // ---------- question ----------
+  function scheduleQuestionAnswer(questionMsg) {
+    cancelReplies();
+    const token = seqToken;
+    const options = questionMsg.options;
+
+    showTyping();
+    replyTimer = setTimeout(async () => {
+      if (token !== seqToken) return;
+      await wait(rand(600, 1200));
+      if (token !== seqToken) return;
+
+      const indexes = options.map((_, i) => i);
+      let picked;
+      if (questionMsg.multi) {
+        const n = rand(1, options.length);
+        for (let i = indexes.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
+        }
+        picked = indexes.slice(0, n).sort((a, b) => a - b);
+      } else {
+        picked = [indexes[Math.floor(Math.random() * indexes.length)]];
+      }
+
+      hideTyping();
+      questionMsg.selected = picked;
+      saveState();
+      markQuestionAnswered(questionMsg.id, picked);
+      pushText('them', picked.map((i) => String.fromCharCode(65 + i) + '. ' + options[i]).join('、'));
+    }, rand(3000, 5000));
+  }
+
+  function markQuestionAnswered(id, selected) {
+    const row = messagesEl.querySelector('.msg[data-id="' + id + '"]');
+    if (!row) return;
+    row.querySelectorAll('.q-option').forEach((el, i) => {
+      el.classList.toggle('is-picked', selected.includes(i));
+    });
+    const foot = row.querySelector('.q-foot');
+    if (foot) foot.textContent = (foot.textContent.split('·')[0] || '') + '· 已回答';
+    scrollToBottom();
+  }
+
+  // ---------- panels ----------
+  function closePanels() {
+    plusPanel.classList.add('hidden');
+    emojiRow.classList.add('hidden');
+    $('btnPlus').classList.remove('active');
+    $('btnEmoji').classList.remove('active');
+    updateSendBtn();
+  }
+
+  function togglePlus() {
+    const willOpen = plusPanel.classList.contains('hidden');
+    closePanels();
+    if (willOpen) {
+      plusPanel.classList.remove('hidden');
+      $('btnPlus').classList.add('active');
+      scrollToBottom();
+    }
+  }
+
+  let emojiPanelMode = 'emoji';
+
+  function toggleEmoji() {
+    const willOpen = emojiRow.classList.contains('hidden');
+    closePanels();
+    if (willOpen) {
+      emojiRow.classList.remove('hidden');
+      $('btnEmoji').classList.add('active');
+      renderEmojiPanel();
+      scrollToBottom();
+    }
+  }
+
+  function initEmojis() {
+    renderEmojiPanel();
+  }
+
+  function getRecentEmojis() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('cx_emoji_recent') || '[]');
+      if (Array.isArray(raw)) {
+        const list = raw.filter((e) => EMOJIS.includes(e));
+        if (list.length) return list.slice(0, 9);
+      }
+    } catch (e) { /* ignore */ }
+    return EMOJIS.slice(0, 9);
+  }
+
+  function rememberEmoji(emoji) {
+    try {
+      const list = getRecentEmojis().filter((e) => e !== emoji);
+      list.unshift(emoji);
+      localStorage.setItem('cx_emoji_recent', JSON.stringify(list.slice(0, 9)));
+    } catch (e) { /* ignore */ }
+  }
+
+  function insertEmoji(emoji) {
+    inputEl.value += emoji;
+    updateSendBtn();
+    rememberEmoji(emoji);
+  }
+
+  function deleteLastChar() {
+    if (!inputEl.value) return;
+    inputEl.value = Array.from(inputEl.value).slice(0, -1).join('');
+    updateSendBtn();
+  }
+
+  function makeEmojiGrid(list) {
+    const grid = document.createElement('div');
+    grid.className = 'emoji-grid';
+    list.forEach((emoji) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = emoji;
+      btn.addEventListener('click', () => insertEmoji(emoji));
+      grid.appendChild(btn);
+    });
+    return grid;
+  }
+
+  function sectionTitle(text) {
+    const el = document.createElement('div');
+    el.className = 'emoji-section-title';
+    el.textContent = text;
+    return el;
+  }
+
+  function renderEmojiPanel() {
+    emojiRow.textContent = '';
+
+    const top = document.createElement('div');
+    top.className = 'emoji-top';
+    const faceTab = document.createElement('button');
+    faceTab.type = 'button';
+    faceTab.className = 'emoji-tab' + (emojiPanelMode === 'emoji' ? ' is-on' : '');
+    faceTab.textContent = '😊';
+    faceTab.setAttribute('aria-label', '表情');
+    faceTab.addEventListener('click', () => { emojiPanelMode = 'emoji'; renderEmojiPanel(); });
+    const packTab = document.createElement('button');
+    packTab.type = 'button';
+    packTab.className = 'emoji-tab' + (emojiPanelMode === 'stickers' ? ' is-on' : '');
+    packTab.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>';
+    packTab.setAttribute('aria-label', '表情包');
+    packTab.addEventListener('click', () => { emojiPanelMode = 'stickers'; renderEmojiPanel(); });
+    top.appendChild(faceTab);
+    top.appendChild(packTab);
+
+    const scroll = document.createElement('div');
+    scroll.className = 'emoji-scroll';
+
+    if (emojiPanelMode === 'emoji') {
+      scroll.appendChild(sectionTitle('最近使用'));
+      scroll.appendChild(makeEmojiGrid(getRecentEmojis()));
+      scroll.appendChild(sectionTitle('所有表情'));
+      scroll.appendChild(makeEmojiGrid(EMOJIS));
+    } else {
+      scroll.appendChild(sectionTitle('表情包'));
+      const grid = document.createElement('div');
+      grid.className = 'emoji-grid is-stickers';
+      state.stickers.forEach((sticker) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sticker-thumb';
+        const img = document.createElement('img');
+        img.src = sticker.dataUrl;
+        img.alt = sticker.name || '表情';
+        btn.appendChild(img);
+        btn.addEventListener('click', () => {
+          pushSticker('me', sticker);
+          closePanels();
+        });
+        grid.appendChild(btn);
+      });
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'sticker-add';
+      add.textContent = '＋';
+      add.setAttribute('aria-label', '添加表情包');
+      add.addEventListener('click', () => {
+        closePanels();
+        openStickers();
+      });
+      grid.appendChild(add);
+      if (!state.stickers.length) {
+        const empty = document.createElement('div');
+        empty.className = 'emoji-empty';
+        empty.textContent = '还没有表情包，点 ＋ 添加';
+        grid.prepend(empty);
+      }
+      scroll.appendChild(grid);
+    }
+
+    const bottom = document.createElement('div');
+    bottom.className = 'emoji-bottom';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'emoji-back';
+    back.setAttribute('aria-label', '删除');
+    back.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h10.5A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5H9L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>';
+    back.addEventListener('click', deleteLastChar);
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'emoji-send';
+    send.id = 'emojiSendBtn';
+    send.textContent = '发送';
+    send.addEventListener('click', () => {
+      if (inputEl.value.trim()) sendMessage();
+      closePanels();
+    });
+    bottom.appendChild(back);
+    bottom.appendChild(send);
+
+    emojiRow.appendChild(top);
+    emojiRow.appendChild(scroll);
+    emojiRow.appendChild(bottom);
+    updateSendBtn();
+  }
+
+  // ---------- characters & avatars ----------
+  let pendingNewAvatar = '';
+  let pendingCharAvatar = '';
+
+  function paintAvatarBox(el, name, url) {
+    if (url) {
+      el.style.backgroundImage = 'url("' + url + '")';
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = '';
+      el.textContent = '头像';
+    }
+  }
+
+  function compressPhoto(file, max) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let out = '';
+          try { out = canvas.toDataURL('image/webp', 0.82); } catch (e) { out = ''; }
+          if (!out || !out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', 0.82);
+          resolve(out);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openAddChar() {
+    pendingNewAvatar = '';
+    $('newCharName').value = '';
+    paintAvatarBox($('newCharAvatarPreview'), '', '');
+    $('addCharMask').classList.remove('hidden');
+    setTimeout(() => $('newCharName').focus(), 80);
+  }
+
+  function closeAddChar() {
+    $('addCharMask').classList.add('hidden');
+  }
+
+  function createCharacter() {
+    const name = $('newCharName').value.trim();
+    if (!name) { showToast('给他取个名字'); return; }
+    const c = {
+      id: uid('ch'),
+      name: name.slice(0, 12),
+      avatar: pendingNewAvatar,
+      messages: [],
+      unread: 0,
+    };
+    state.characters.push(c);
+    saveState();
+    closeAddChar();
+    showToast('已添加 ' + c.name);
+    openChat(c.id);
+  }
+
+  function openCharProfile(charId) {
+    if (charId && charId !== state.activeCharId) {
+      const target = charById(charId);
+      if (target) {
+        state.activeCharId = target.id;
+        state.messages = target.messages;
+        state.them = target.name;
+      }
+    }
+    const c = activeChar();
+    if (!c) return;
+    pendingCharAvatar = c.avatar;
+    $('charName').value = c.name;
+    paintAvatarBox($('charAvatarPreview'), c.name, c.avatar);
+    $('charMask').classList.remove('hidden');
+  }
+
+  function closeCharProfile() {
+    $('charMask').classList.add('hidden');
+  }
+
+  function saveCharProfile() {
+    const c = activeChar();
+    if (!c) return;
+    const name = $('charName').value.trim();
+    if (!name) { showToast('名字不能为空'); return; }
+    c.name = name.slice(0, 12);
+    c.avatar = pendingCharAvatar;
+    state.them = c.name;
+    saveState();
+    renderHeader();
+    renderMessages();
+    renderConvList();
+    renderCharManage();
+    closeCharProfile();
+    showToast('已保存');
+  }
+
+  function deleteCharacter() {
+    if (state.characters.length <= 1) { showToast('至少保留一个梦角'); return; }
+    if (!window.confirm('删除这个梦角和全部聊天记录？')) return;
+    cancelReplies();
+    const id = state.activeCharId;
+    state.characters = state.characters.filter((c) => c.id !== id);
+    state.moments = state.moments.filter((p) => p.authorId !== id);
+    state.moments.forEach((p) => { p.comments = p.comments.filter((cm) => cm.by !== id); });
+    const next = state.characters[0];
+    state.activeCharId = next.id;
+    state.messages = next.messages;
+    state.them = next.name;
+    saveState();
+    closeCharProfile();
+    renderCharManage();
+    showMessageList();
+    showToast('已删除');
+  }
+
+  // ---------- tabs ----------
+  function switchTab(tab) {
+    activeTab = tab;
+    $('app').classList.remove('chat-open');
+    document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
+    const page = $('page' + tab.charAt(0).toUpperCase() + tab.slice(1));
+    if (page) page.classList.remove('hidden');
+    const activeKey = (tab === 'moments' || tab === 'letters') ? 'discover' : tab;
+    document.querySelectorAll('.tab-item').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === activeKey));
+
+    if (tab === 'messages') renderConvList();
+    else if (tab === 'contacts') renderContacts();
+    else if (tab === 'settings') fillSettings();
+    else if (tab === 'moments') renderMoments();
+    else if (tab === 'letters') renderLetters();
+    renderTabBadge();
+  }
+
+  // ---------- moments ----------
+  function relativeTime(ts) {
+    const diff = Date.now() - ts;
+    if (diff < 60000) return '刚刚';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+    const d = new Date(ts);
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    const today = new Date();
+    const yesterday = new Date(Date.now() - 86400000);
+    if (d.toDateString() === today.toDateString()) return '今天 ' + hm;
+    if (d.toDateString() === yesterday.toDateString()) return '昨天 ' + hm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+
+  function renderMoments() {
+    const body = $('momentsBody');
+    body.textContent = '';
+
+    const cover = document.createElement('div');
+    cover.className = 'moments-cover';
+    const coverAvatar = document.createElement('div');
+    coverAvatar.className = 'cover-avatar';
+    setAvatar(coverAvatar, state.me, state.myAvatar);
+    const info = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'cover-name';
+    name.textContent = state.me;
+    const sig = document.createElement('div');
+    sig.className = 'cover-sig';
+    sig.textContent = '记录下来的，都是想留下的事。';
+    info.appendChild(name);
+    info.appendChild(sig);
+    cover.appendChild(coverAvatar);
+    cover.appendChild(info);
+    body.appendChild(cover);
+
+    if (!state.moments.length) {
+      const empty = document.createElement('div');
+      empty.className = 'conv-empty';
+      empty.textContent = '还没有朋友圈，点右上角 + 发一条';
+      body.appendChild(empty);
+      return;
+    }
+
+    [...state.moments].sort((a, b) => b.ts - a.ts).forEach((post) => {
+      const comments = Array.isArray(post.comments) ? post.comments : [];
+      const likedBy = Array.isArray(post.likedBy) ? post.likedBy : [];
+      const card = document.createElement('div');
+      card.className = 'moment-card';
+
+      const head = document.createElement('div');
+      head.className = 'moment-head';
+      const av = document.createElement('div');
+      av.className = 'moment-avatar';
+      setAvatar(av, authorName(post.authorId), authorAvatar(post.authorId));
+      const nm = document.createElement('div');
+      nm.className = 'moment-name';
+      nm.textContent = authorName(post.authorId);
+      head.appendChild(av);
+      head.appendChild(nm);
+      card.appendChild(head);
+
+      if (post.text) {
+        const text = document.createElement('div');
+        text.className = 'moment-text';
+        text.textContent = post.text;
+        card.appendChild(text);
+      }
+
+      if (post.image) {
+        const img = document.createElement('img');
+        img.className = 'moment-photo';
+        img.src = post.image;
+        img.alt = '朋友圈图片';
+        card.appendChild(img);
+      }
+
+      const foot = document.createElement('div');
+      foot.className = 'moment-foot';
+      const tm = document.createElement('span');
+      tm.className = 'moment-time';
+      tm.textContent = relativeTime(post.ts);
+      const more = document.createElement('button');
+      more.className = 'moment-more';
+      more.type = 'button';
+      more.textContent = '••';
+      more.setAttribute('aria-label', '赞或评论');
+      foot.appendChild(tm);
+      foot.appendChild(more);
+      card.appendChild(foot);
+
+      if (likedBy.length || comments.length) {
+        const social = document.createElement('div');
+        social.className = 'moment-social';
+        if (likedBy.length) {
+          const likeLine = document.createElement('div');
+          likeLine.className = 'moment-like-line';
+          likeLine.textContent = '♡ ' + likedBy.map(authorName).join('、');
+          social.appendChild(likeLine);
+        }
+        comments.forEach((cm) => {
+          const row = document.createElement('div');
+          row.className = 'moment-comment';
+          const who = document.createElement('b');
+          who.textContent = authorName(cm.by) + '：';
+          row.appendChild(who);
+          row.appendChild(document.createTextNode(cm.text));
+          social.appendChild(row);
+        });
+        card.appendChild(social);
+      }
+
+      const menu = document.createElement('div');
+      menu.className = 'moment-menu hidden';
+      const likeBtn = document.createElement('button');
+      likeBtn.textContent = likedBy.includes('me') ? '取消赞' : '赞';
+      likeBtn.addEventListener('click', () => {
+        if (!Array.isArray(post.likedBy)) post.likedBy = [];
+        if (post.likedBy.includes('me')) post.likedBy = post.likedBy.filter((x) => x !== 'me');
+        else post.likedBy.push('me');
+        saveState();
+        renderMoments();
+      });
+      const cmtBtn = document.createElement('button');
+      cmtBtn.textContent = '评论';
+      menu.appendChild(likeBtn);
+      menu.appendChild(cmtBtn);
+      card.appendChild(menu);
+
+      more.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+      });
+
+      const inputRow = document.createElement('div');
+      inputRow.className = 'comment-input-row hidden';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 200;
+      input.placeholder = '回复 ' + authorName(post.authorId) + '…';
+      const send = document.createElement('button');
+      send.textContent = '发送';
+      send.addEventListener('click', () => {
+        const text = input.value.trim();
+        if (!text) return;
+        post.comments.push({ id: uid('cm'), by: 'me', text: text.slice(0, 200), ts: Date.now() });
+        saveState();
+        renderMoments();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); send.click(); }
+      });
+      cmtBtn.addEventListener('click', () => {
+        menu.classList.add('hidden');
+        inputRow.classList.remove('hidden');
+        input.focus();
+      });
+      inputRow.appendChild(input);
+      inputRow.appendChild(send);
+      card.appendChild(inputRow);
+
+      body.appendChild(card);
+    });
+  }
+
+  let pendingMomentImage = '';
+
+  function openMomentCompose() {
+    pendingMomentImage = '';
+    $('momentText').value = '';
+    $('momentImg').src = '';
+    $('momentImgPreview').classList.add('hidden');
+    $('momentMask').classList.remove('hidden');
+    setTimeout(() => $('momentText').focus(), 80);
+  }
+
+  function closeMomentCompose() {
+    $('momentMask').classList.add('hidden');
+  }
+
+  function publishMoment() {
+    const text = $('momentText').value.trim();
+    if (!text && !pendingMomentImage) { showToast('写点什么，或者添加一张图片'); return; }
+    const post = {
+      id: uid('mo'),
+      authorId: 'me',
+      text: text.slice(0, 500),
+      image: pendingMomentImage,
+      ts: Date.now(),
+      liked: false,
+      likes: 0,
+      likedBy: [],
+      comments: [],
+    };
+    state.moments.push(post);
+    saveState();
+    closeMomentCompose();
+    renderMoments();
+    showToast('已发布');
+    scheduleMomentReactions(post);
+  }
+
+  function scheduleMomentReactions(post) {
+    const s = state.settings;
+    if (!s.momentsEnabled || !state.characters.length) return;
+    const actor = state.characters[rand(0, state.characters.length - 1)];
+    const min = Math.max(1000, toMs(s.likeDelayMin, s.likeDelayMinUnit));
+    const max = Math.max(min, toMs(s.likeDelayMax, s.likeDelayMaxUnit));
+    const delay = rand(min, max);
+    setTimeout(() => {
+      if (!state.moments.some((p) => p.id === post.id)) return;
+      let changed = false;
+      if (rand(1, 100) <= s.likeChance) {
+        if (!Array.isArray(post.likedBy)) post.likedBy = [];
+        if (!post.likedBy.includes(actor.id)) { post.likedBy.push(actor.id); changed = true; }
+      }
+      if (rand(1, 100) <= s.commentChance && state.cards.length) {
+        post.comments.push({
+          id: uid('cm'),
+          by: actor.id,
+          text: state.cards[rand(0, state.cards.length - 1)].text.slice(0, 200),
+          ts: Date.now(),
+        });
+        changed = true;
+      }
+      if (changed) {
+        saveState();
+        if (activeTab === 'moments') renderMoments();
+      }
+    }, delay);
+  }
+
+  // ---------- moments auto post ----------
+  function scheduleNextMoment() {
+    const s = state.settings;
+    const min = Math.max(60000, toMs(s.momentPostMin, s.momentPostMinUnit));
+    const max = Math.max(min, toMs(s.momentPostMax, s.momentPostMaxUnit));
+    nextMomentAt = Date.now() + rand(min, max);
+  }
+
+  function momentTick() {
+    const s = state.settings;
+    if (!s.momentsEnabled) return;
+    if (!nextMomentAt) { scheduleNextMoment(); return; }
+    if (Date.now() < nextMomentAt) return;
+    scheduleNextMoment();
+    if (!state.characters.length || !state.cards.length) return;
+    const actor = state.characters[rand(0, state.characters.length - 1)];
+    const min = Math.max(1, Math.min(s.momentContentMin, s.momentContentMax));
+    const max = Math.max(min, Math.max(s.momentContentMin, s.momentContentMax));
+    const n = Math.min(rand(min, max), state.cards.length);
+    const parts = [];
+    for (let i = 0; i < n; i++) parts.push(state.cards[rand(0, state.cards.length - 1)].text);
+    state.moments.push({
+      id: uid('mo'),
+      authorId: actor.id,
+      text: parts.join('\n').slice(0, 500),
+      image: '',
+      ts: Date.now(),
+      liked: false,
+      likes: 0,
+      likedBy: [],
+      comments: [],
+    });
+    saveState();
+    if (activeTab === 'moments') renderMoments();
+  }
+
+  // ---------- letters ----------
+  let letterReplyTo = null;
+
+  function renderLetters() {
+    const list = $('lettersList');
+    list.textContent = '';
+
+    if (!state.letters.length) {
+      const empty = document.createElement('div');
+      empty.className = 'letter-empty';
+      empty.textContent = '还没有信件，点右上角写一封吧。';
+      list.appendChild(empty);
+      return;
+    }
+
+    [...state.letters].sort((a, b) => b.ts - a.ts).forEach((letter) => {
+      const item = document.createElement('div');
+      item.className = 'letter-item' + (letter.from === 'me' ? ' me' : '');
+
+      const head = document.createElement('div');
+      head.className = 'letter-head';
+      const from = document.createElement('span');
+      from.className = 'letter-from';
+      from.textContent = letter.from === 'me' ? state.me + ' 寄出' : state.them + ' 寄来';
+      const time = document.createElement('span');
+      time.textContent = formatSep(letter.ts);
+      head.appendChild(from);
+      head.appendChild(time);
+
+      item.appendChild(head);
+      if (letter.replyToText) {
+        const quote = document.createElement('div');
+        quote.className = 'letter-quote';
+        quote.textContent = '回复：' + letter.replyToText;
+        item.appendChild(quote);
+      }
+      const body = document.createElement('div');
+      body.className = 'letter-body';
+      body.textContent = letter.text;
+      item.appendChild(body);
+
+      if (letter.from === 'them') {
+        const reply = document.createElement('button');
+        reply.className = 'letter-reply-btn';
+        reply.textContent = '回信';
+        reply.addEventListener('click', () => openLetterReply(letter));
+        item.appendChild(reply);
+      }
+
+      list.appendChild(item);
+    });
+  }
+
+  function openLetterReply(letter) {
+    letterReplyTo = letter.id;
+    $('letterReplyLabel').textContent = '回复' + state.them + '的来信：' + letter.text.slice(0, 14) + (letter.text.length > 14 ? '…' : '');
+    $('letterReplyHint').classList.remove('hidden');
+    $('letterCompose').classList.remove('hidden');
+    $('letterCompose').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('letterText').focus();
+  }
+
+  function cancelLetterReply() {
+    letterReplyTo = null;
+    $('letterReplyHint').classList.add('hidden');
+  }
+
+  function sendLetter() {
+    const text = $('letterText').value.trim();
+    if (!text) { showToast('先写点内容再寄出'); return; }
+
+    const target = letterReplyTo ? state.letters.find((l) => l.id === letterReplyTo) : null;
+    state.letters.push({
+      id: uid('l'),
+      from: 'me',
+      text: text.slice(0, 500),
+      replyTo: target ? target.id : undefined,
+      replyToText: target ? target.text.slice(0, 80) : '',
+      ts: Date.now(),
+    });
+    saveState();
+    $('letterText').value = '';
+    $('letterCompose').classList.add('hidden');
+    cancelLetterReply();
+    renderLetters();
+    showToast(target ? '回信已寄出' : '已寄出，等他的回信');
+
+    setTimeout(() => {
+      const pool = state.cards.length ? state.cards : [{ text: '嗯，我收到了。' }];
+      const reply = pool[rand(0, pool.length - 1)].text;
+      state.letters.push({
+        id: uid('l'),
+        from: 'them',
+        text: reply,
+        replyToText: text.slice(0, 80),
+        ts: Date.now(),
+      });
+      saveState();
+      if (activeTab === 'letters') renderLetters();
+      showToast('收到一封回信');
+    }, rand(4000, 7000));
+  }
+
+  // ---------- settings ----------
+  function openSettings() {
+    closePanels();
+    switchTab('settings');
+  }
+
+  function fillSettings() {
+    $('setTitle').value = state.title;
+    $('setThem').value = state.them;
+    $('setMe').value = state.me;
+    $('myBubbleColor').value = state.myBubbleColor;
+    $('themBubbleColor').value = state.themBubbleColor;
+    $('myTextColor').value = state.myTextColor || textColorFor(state.myBubbleColor);
+    $('themTextColor').value = state.themTextColor || textColorFor(state.themBubbleColor);
+    $('setKeepAlive').checked = !!state.settings.keepAlive;
+
+    const s = state.settings;
+    $('setDelayMin').value = s.delayMin;
+    $('setDelayMax').value = s.delayMax;
+    $('setDelayUnit').value = s.delayUnit;
+
+    renderBgPreview();
+    paintAvatarBox($('myAvatarPreview'), '', state.myAvatar);
+    renderAdvancedSettings();
+    renderCardManage();
+    renderCharManage();
+  }
+
+  function readInteractionSettings() {
+    const s = state.settings;
+    s.delayMin = clampInt($('setDelayMin').value, 1, 86400, s.delayMin);
+    s.delayMax = clampInt($('setDelayMax').value, 1, 86400, s.delayMax);
+    if (s.delayMax < s.delayMin) {
+      const t = s.delayMin;
+      s.delayMin = s.delayMax;
+      s.delayMax = t;
+    }
+    if (['s', 'm', 'h'].includes($('setDelayUnit').value)) s.delayUnit = $('setDelayUnit').value;
+    $('setDelayMin').value = s.delayMin;
+    $('setDelayMax').value = s.delayMax;
+    saveState();
+  }
+
+  function renderCardManage() {
+    const box = $('cardManageSummary');
+    if (!box) return;
+    box.textContent = '';
+    state.groups.forEach((g) => {
+      const count = state.cards.filter((c) => c.groupId === g.id).length;
+      const chip = document.createElement('span');
+      chip.textContent = g.name + ' ' + count;
+      box.appendChild(chip);
+    });
+    const total = document.createElement('span');
+    total.textContent = '总计 ' + state.cards.length + ' 条';
+    box.appendChild(total);
+  }
+
+  function renderCharManage() {
+    const list = $('charManageList');
+    if (!list) return;
+    list.textContent = '';
+    state.characters.forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'char-manage-row';
+      const av = document.createElement('div');
+      av.className = 'char-manage-avatar';
+      setAvatar(av, c.name, c.avatar);
+      const info = document.createElement('div');
+      info.className = 'char-manage-name';
+      info.textContent = c.name;
+      const small = document.createElement('small');
+      small.textContent = c.messages.length + ' 条消息' + (c.id === state.activeCharId ? ' · 当前' : '');
+      info.appendChild(small);
+      const btn = document.createElement('button');
+      btn.className = 'char-manage-btn';
+      btn.textContent = '管理';
+      btn.addEventListener('click', () => openCharProfile(c.id));
+      row.appendChild(av);
+      row.appendChild(info);
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }
+
+  function renderAdvancedSettings() {
+    const box = $('moreSettings');
+    if (!box) return;
+    box.textContent = '';
+    const s = state.settings;
+
+    ADVANCED_SCHEMA.forEach((f) => {
+      if (f.section) {
+        const t = document.createElement('div');
+        t.className = 'setting-sub';
+        t.textContent = f.section;
+        box.appendChild(t);
+        return;
+      }
+      const row = document.createElement('div');
+      row.className = 'setting-row';
+      const label = document.createElement('span');
+      label.className = 'setting-label';
+      label.textContent = f.label;
+      if (f.hint) {
+        const hint = document.createElement('small');
+        hint.className = 'setting-hint';
+        hint.textContent = f.hint;
+        label.appendChild(hint);
+      }
+      row.appendChild(label);
+
+      if (f.type === 'switch') {
+        const sw = document.createElement('label');
+        sw.className = 'switch';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.key = f.key;
+        cb.dataset.kind = 'switch';
+        cb.checked = Boolean(s[f.key]);
+        sw.appendChild(cb);
+        sw.appendChild(document.createElement('span'));
+        row.appendChild(sw);
+      } else {
+        const ctrl = document.createElement('div');
+        ctrl.className = 'inline-ctrl';
+        if (f.type === 'percent' || f.type === 'num' || f.type === 'time') {
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = f.type === 'percent' ? '0' : '1';
+          input.max = f.type === 'percent' ? '100' : f.type === 'num' ? '60' : '86400';
+          input.value = String(s[f.key] ?? 1);
+          input.dataset.key = f.key;
+          input.dataset.kind = f.type;
+          ctrl.appendChild(input);
+          if (f.type === 'time') {
+            const sel = document.createElement('select');
+            sel.dataset.key = f.unitKey;
+            sel.dataset.kind = 'unit';
+            f.units.forEach((u) => {
+              const opt = document.createElement('option');
+              opt.value = u;
+              opt.textContent = u === 's' ? '秒' : u === 'm' ? '分' : '时';
+              if (s[f.unitKey] === u) opt.selected = true;
+              sel.appendChild(opt);
+            });
+            ctrl.appendChild(sel);
+          } else {
+            const em = document.createElement('em');
+            em.textContent = f.type === 'percent' ? '%' : f.suffix || '';
+            ctrl.appendChild(em);
+          }
+        } else if (f.type === 'select') {
+          const sel = document.createElement('select');
+          sel.dataset.key = f.key;
+          sel.dataset.kind = 'select';
+          f.options.forEach(([val, text]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = text;
+            if (s[f.key] === val) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          ctrl.appendChild(sel);
+        } else if (f.type === 'link') {
+          const b = document.createElement('button');
+          b.className = 'rs-link';
+          b.dataset.link = f.key;
+          b.textContent = '管理';
+          ctrl.appendChild(b);
+        }
+        row.appendChild(ctrl);
+      }
+      box.appendChild(row);
+    });
+  }
+
+  function onAdvancedSettingChange(e) {
+    const key = e.target.dataset && e.target.dataset.key;
+    if (!key) return;
+    const kind = e.target.dataset.kind;
+    if (kind === 'switch') state.settings[key] = e.target.checked;
+    else if (kind === 'percent') state.settings[key] = clampInt(e.target.value, 0, 100, state.settings[key]);
+    else if (kind === 'num') state.settings[key] = clampInt(e.target.value, 1, 60, state.settings[key]);
+    else if (kind === 'time') state.settings[key] = clampInt(e.target.value, 1, 86400, state.settings[key]);
+    else state.settings[key] = e.target.value;
+    saveState();
+  }
+
+  function onAdvancedSettingClick(e) {
+    const link = e.target.closest('.rs-link');
+    if (link && link.dataset.link === 'patTexts') openPatEditor();
+  }
+
+  function openPatEditor() {
+    $('patTextArea').value = state.patTexts.join('\n');
+    $('patMask').classList.remove('hidden');
+  }
+
+  function closePatEditor() {
+    $('patMask').classList.add('hidden');
+  }
+
+  function savePatEditor() {
+    const lines = $('patTextArea').value.split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 60);
+    if (!lines.length) { showToast('至少保留一条内容'); return; }
+    state.patTexts = lines;
+    saveState();
+    closePatEditor();
+    showToast('已保存');
+  }
+
+  function closeSettings() {
+    showMessageList();
+  }
+
+  function saveSettings() {
+    readInteractionSettings();
+    const title = $('setTitle').value.trim();
+    const them = $('setThem').value.trim();
+    const me = $('setMe').value.trim();
+    if (!title) { showToast('标题不能为空'); return; }
+    if (!them || !me) { showToast('用户名不能为空'); return; }
+
+    state.title = title.slice(0, 20);
+    state.them = them.slice(0, 12);
+    state.me = me.slice(0, 12);
+    const ac = activeChar();
+    if (ac) ac.name = state.them;
+    saveState();
+    renderHeader();
+    renderConvList();
+    renderCharManage();
+    if (activeTab === 'chat') renderMessages();
+    showToast('已保存');
+  }
+
+  function clearChat() {
+    closePanels();
+    if (!state.messages.length) { showToast('聊天记录已经是空的'); return; }
+    if (!window.confirm('确定清空全部聊天记录？')) return;
+    cancelReplies();
+    state.messages = [];
+    saveState();
+    renderMessages();
+    closeSettings();
+    showToast('聊天已清空');
+  }
+
+  // ---------- card library ----------
+  function openCards() {
+    closePanels();
+    libGroup = 'all';
+    libQuery = '';
+    libSelected.clear();
+    $('libSearch').value = '';
+    $('batchText').value = '';
+    renderLibrary();
+    $('cardsMask').classList.remove('hidden');
+  }
+
+  function closeCards() {
+    $('cardsMask').classList.add('hidden');
+  }
+
+  function renderLibrary() {
+    renderLibChips();
+    renderBatchGroupSelect();
+    renderMoveGroupSelect();
+    renderLibList();
+  }
+
+  function renderLibChips() {
+    const box = $('libChips');
+    box.textContent = '';
+
+    const all = document.createElement('button');
+    all.className = 'lib-chip' + (libGroup === 'all' && !libQuery ? ' is-active' : '');
+    all.innerHTML = '全部<b></b>';
+    all.querySelector('b').textContent = String(state.cards.length);
+    all.addEventListener('click', () => {
+      libGroup = 'all';
+      libQuery = '';
+      libSelected.clear();
+      $('libSearch').value = '';
+      renderLibrary();
+    });
+    box.appendChild(all);
+
+    state.groups.forEach((g) => {
+      const count = state.cards.filter((c) => c.groupId === g.id).length;
+      const chip = document.createElement('button');
+      chip.className = 'lib-chip' + (libGroup === g.id && !libQuery ? ' is-active' : '');
+      chip.innerHTML = '<span></span><b></b>';
+      chip.querySelector('span').textContent = g.name;
+      chip.querySelector('b').textContent = String(count);
+      chip.addEventListener('click', () => {
+        libGroup = g.id;
+        libQuery = '';
+        libSelected.clear();
+        $('libSearch').value = '';
+        renderLibrary();
+      });
+      box.appendChild(chip);
+    });
+
+    const add = document.createElement('button');
+    add.className = 'lib-chip add';
+    add.textContent = '＋ 新建分组';
+    add.addEventListener('click', openGroupModal);
+    box.appendChild(add);
+  }
+
+  function renderBatchGroupSelect() {
+    const sel = $('batchGroup');
+    sel.textContent = '';
+    state.groups.forEach((g) => {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = '添加到：' + g.name;
+      if (libGroup !== 'all' && libGroup === g.id) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderMoveGroupSelect() {
+    const sel = $('libMoveGroup');
+    if (!sel) return;
+    sel.textContent = '';
+    state.groups.forEach((g) => {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = '移到：' + g.name;
+      if (libGroup !== 'all' && libGroup === g.id) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function getLibCards() {
+    if (libQuery) {
+      const q = libQuery.toLowerCase();
+      return state.cards.filter((c) => c.text.toLowerCase().includes(q));
+    }
+    return state.cards.filter((c) => libGroup === 'all' || c.groupId === libGroup);
+  }
+
+  function syncLibManage(cards) {
+    const picked = cards.filter((c) => libSelected.has(c.id)).length;
+    $('libPicked').textContent = '已选 ' + libSelected.size + ' 条';
+    const allBox = $('libSelectAll');
+    allBox.checked = cards.length > 0 && picked === cards.length;
+    allBox.indeterminate = picked > 0 && picked < cards.length;
+  }
+
+  function renderLibList() {
+    const list = $('libList');
+    list.textContent = '';
+    const cards = getLibCards();
+    $('libCount').textContent = (libQuery ? '搜索到 ' : '') + cards.length + ' 条';
+    syncLibManage(cards);
+
+    if (!cards.length) {
+      const empty = document.createElement('div');
+      empty.className = 'lib-empty';
+      empty.textContent = libQuery ? '没有匹配的字卡' : '这个分组还没有字卡，用上面的输入框批量添加吧';
+      list.appendChild(empty);
+      return;
+    }
+
+    cards.forEach((card) => {
+      const row = document.createElement('div');
+      row.className = 'lib-row' + (libSelected.has(card.id) ? ' is-selected' : '');
+
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.className = 'lib-check';
+      check.checked = libSelected.has(card.id);
+      check.setAttribute('aria-label', '选择字卡');
+      check.addEventListener('change', () => {
+        if (check.checked) libSelected.add(card.id);
+        else libSelected.delete(card.id);
+        row.classList.toggle('is-selected', check.checked);
+        syncLibManage(cards);
+      });
+
+      const text = document.createElement('div');
+      text.className = 'lib-text';
+      text.textContent = card.text;
+
+      const tag = document.createElement('span');
+      tag.className = 'lib-tag';
+      tag.textContent = groupName(card.groupId);
+
+      const del = document.createElement('button');
+      del.className = 'lib-del';
+      del.setAttribute('aria-label', '删除');
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 7h12M10 7V5h4v2M8 7l1 12h6l1-12"/></svg>';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.cards = state.cards.filter((c) => c.id !== card.id);
+        libSelected.delete(card.id);
+        saveState();
+        renderLibrary();
+      });
+
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target === check) return;
+        check.checked = !check.checked;
+        check.dispatchEvent(new Event('change'));
+      });
+
+      row.appendChild(check);
+      row.appendChild(text);
+      row.appendChild(tag);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  function toggleSelectAll() {
+    const cards = getLibCards();
+    const box = $('libSelectAll');
+    if (box.checked) cards.forEach((c) => libSelected.add(c.id));
+    else cards.forEach((c) => libSelected.delete(c.id));
+    renderLibList();
+  }
+
+  function deleteSelectedCards() {
+    if (!libSelected.size) { showToast('先勾选要删除的字卡'); return; }
+    if (!window.confirm('删除选中的 ' + libSelected.size + ' 条字卡？')) return;
+    state.cards = state.cards.filter((c) => !libSelected.has(c.id));
+    const n = libSelected.size;
+    libSelected.clear();
+    saveState();
+    renderLibrary();
+    showToast('已删除 ' + n + ' 条字卡');
+  }
+
+  function moveSelectedCards() {
+    if (!libSelected.size) { showToast('先勾选要移动的字卡'); return; }
+    const groupId = $('libMoveGroup').value;
+    if (!groupId) { showToast('还没有分组'); return; }
+    state.cards.forEach((c) => {
+      if (libSelected.has(c.id)) c.groupId = groupId;
+    });
+    const n = libSelected.size;
+    libSelected.clear();
+    saveState();
+    renderLibrary();
+    showToast('已移动 ' + n + ' 条字卡');
+  }
+
+  function batchAddCards() {
+    const lines = $('batchText').value
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 100);
+    if (!lines.length) { showToast('先输入几条字卡，每行一条'); return; }
+
+    const groupId = $('batchGroup').value || state.groups[0].id;
+    lines.forEach((text) => {
+      state.cards.push({ id: uid('c'), groupId, text: text.slice(0, 300) });
+    });
+    saveState();
+    $('batchText').value = '';
+    renderLibrary();
+    showToast('已添加 ' + lines.length + ' 条字卡');
+  }
+
+  function openGroupModal() {
+    $('groupName').value = '';
+    $('groupMask').classList.remove('hidden');
+    setTimeout(() => $('groupName').focus(), 60);
+  }
+
+  function closeGroupModal() {
+    $('groupMask').classList.add('hidden');
+  }
+
+  function createGroup() {
+    const name = $('groupName').value.trim();
+    if (!name) { showToast('给分组起个名字'); return; }
+    if (state.groups.some((g) => g.name === name)) { showToast('分组已存在'); return; }
+    const group = { id: uid('g'), name: name.slice(0, 12) };
+    state.groups.push(group);
+    saveState();
+    libGroup = group.id;
+    closeGroupModal();
+    renderLibrary();
+    showToast('已创建分组');
+  }
+
+  // ---------- stickers ----------
+  function openStickers() {
+    closePanels();
+    renderStickers();
+    $('stickersMask').classList.remove('hidden');
+  }
+
+  function closeStickers() {
+    $('stickersMask').classList.add('hidden');
+  }
+
+  function renderStickers() {
+    const grid = $('stickerGrid');
+    grid.textContent = '';
+    $('stickerCount').textContent = state.stickers.length + ' 张';
+
+    if (!state.stickers.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sticker-empty';
+      empty.textContent = '还没有表情，点上方按钮批量添加图片';
+      grid.appendChild(empty);
+      return;
+    }
+
+    state.stickers.forEach((sticker) => {
+      const cell = document.createElement('div');
+      cell.className = 'sticker-cell';
+
+      const img = document.createElement('img');
+      img.src = sticker.dataUrl;
+      img.alt = sticker.name;
+      cell.appendChild(img);
+
+      const del = document.createElement('button');
+      del.className = 'sticker-del';
+      del.textContent = '×';
+      del.setAttribute('aria-label', '删除表情');
+      del.addEventListener('click', () => {
+        state.stickers = state.stickers.filter((s) => s.id !== sticker.id);
+        saveState();
+        renderStickers();
+      });
+      cell.appendChild(del);
+      grid.appendChild(cell);
+    });
+
+    const addTile = document.createElement('label');
+    addTile.className = 'sticker-cell sticker-add-tile';
+    addTile.htmlFor = 'stickerFiles';
+    addTile.textContent = '＋';
+    addTile.setAttribute('aria-label', '添加表情包');
+    grid.appendChild(addTile);
+  }
+
+  function compressImage(file, maxSize, quality) {
+    const max = maxSize || 240;
+    const q = quality || 0.82;
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let out;
+          try { out = canvas.toDataURL('image/webp', q); } catch (e) { out = ''; }
+          if (!out || !out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', q);
+          resolve(out);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function changeBackground(file) {
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file, 1400, 0.72);
+      state.background = dataUrl;
+      saveState();
+      applyTheme();
+      showToast('背景已更换');
+    } catch (e) {
+      showToast('图片读取失败');
+    }
+  }
+
+  async function addStickerFiles(files) {
+    const list = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
+    if (!list.length) { showToast('请选择图片文件'); return; }
+
+    let added = 0;
+    for (const file of list) {
+      if (state.stickers.length >= MAX_STICKERS) {
+        showToast('最多保存 ' + MAX_STICKERS + ' 张表情');
+        break;
+      }
+      try {
+        const dataUrl = await compressImage(file);
+        state.stickers.push({ id: uid('s'), name: file.name.slice(0, 30), dataUrl });
+        added += 1;
+      } catch (e) {
+        /* skip broken image */
+      }
+    }
+
+    if (!added) { showToast('没有可添加的图片'); return; }
+    saveState();
+    renderStickers();
+    showToast('已添加 ' + added + ' 张表情');
+  }
+
+  // ---------- ask question ----------
+  function openAsk() {
+    closePanels();
+    askMode = 'single';
+    $('askQuestion').value = '';
+    $('askMode').querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === 'single'));
+    const box = $('askOptions');
+    box.textContent = '';
+    addAskOption();
+    addAskOption();
+    $('askMask').classList.remove('hidden');
+    setTimeout(() => $('askQuestion').focus(), 80);
+  }
+
+  function closeAsk() {
+    $('askMask').classList.add('hidden');
+  }
+
+  function addAskOption(value) {
+    const box = $('askOptions');
+    if (box.children.length >= 6) { showToast('最多 6 个选项'); return; }
+    const row = document.createElement('div');
+    row.className = 'ask-opt';
+
+    const letter = document.createElement('span');
+    letter.className = 'opt-letter';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 40;
+    input.placeholder = '输入选项内容…';
+    if (value) input.value = value;
+
+    const del = document.createElement('button');
+    del.className = 'opt-del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', '删除选项');
+    del.addEventListener('click', () => {
+      if (box.children.length <= 2) { showToast('至少保留两个选项'); return; }
+      row.remove();
+      reindexAskOptions();
+    });
+
+    row.appendChild(letter);
+    row.appendChild(input);
+    row.appendChild(del);
+    box.appendChild(row);
+    reindexAskOptions();
+  }
+
+  function reindexAskOptions() {
+    Array.from($('askOptions').children).forEach((row, i) => {
+      row.querySelector('.opt-letter').textContent = String.fromCharCode(65 + i);
+    });
+  }
+
+  function sendQuestion() {
+    const text = $('askQuestion').value.trim();
+    if (!text) { showToast('先写下你的问题'); $('askQuestion').focus(); return; }
+
+    const options = Array.from($('askOptions').querySelectorAll('input'))
+      .map((i) => i.value.trim())
+      .filter(Boolean);
+    if (options.length < 2) { showToast('至少填写两个选项'); return; }
+
+    const msg = {
+      id: uid('m'),
+      role: 'me',
+      kind: 'question',
+      text: text.slice(0, 300),
+      options: options.slice(0, 6),
+      multi: askMode === 'multi',
+      selected: [],
+      ts: Date.now(),
+    };
+
+    closeAsk();
+    closePanels();
+    lastActivity = Date.now();
+    pushMsg(msg);
+    scheduleQuestionAnswer(msg);
+  }
+
+  // ---------- dice ----------
+  function openDice() {
+    closePanels();
+    $('diceFace').textContent = '？';
+    $('diceFace').classList.remove('rolling');
+    $('diceMask').classList.remove('hidden');
+  }
+
+  function closeDice() {
+    $('diceMask').classList.add('hidden');
+  }
+
+  function rollDice() {
+    if (diceBusy) return;
+    diceBusy = true;
+    const face = $('diceFace');
+    face.classList.remove('rolling');
+    void face.offsetWidth;
+    face.classList.add('rolling');
+    let ticks = 0;
+    const timer = setInterval(() => {
+      face.textContent = DICE_OPTIONS[Math.floor(Math.random() * DICE_OPTIONS.length)];
+      ticks += 1;
+      if (ticks >= 8) {
+        clearInterval(timer);
+        face.textContent = DICE_OPTIONS[Math.floor(Math.random() * DICE_OPTIONS.length)];
+        diceBusy = false;
+      }
+    }, 65);
+  }
+
+  // ---------- init dice options ----------
+  function initDiceOptions() {
+    const box = $('diceOptions');
+    DICE_OPTIONS.forEach((text) => {
+      const chip = document.createElement('span');
+      chip.textContent = text;
+      box.appendChild(chip);
+    });
+  }
+
+  function updateSendBtn() {
+    const has = !!inputEl.value.trim();
+    $('btnSend').classList.toggle('hidden', !has || !emojiRow.classList.contains('hidden'));
+    $('btnPlus').classList.toggle('hidden', has);
+    const emojiSend = $('emojiSendBtn');
+    if (emojiSend) emojiSend.classList.toggle('is-on', has);
+  }
+
+  // ---------- events ----------
+  function bindEvents() {
+    $('btnSend').addEventListener('click', sendMessage);
+    inputEl.addEventListener('input', updateSendBtn);
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+    });
+
+    $('btnPlus').addEventListener('click', togglePlus);
+    $('btnEmoji').addEventListener('click', toggleEmoji);
+    $('btnVoice').addEventListener('click', () => showToast('语音功能暂未开放'));
+    $('btnBack').addEventListener('click', showMessageList);    $('convSearch').addEventListener('input', renderConvList);
+    $('btnAddChar').addEventListener('click', openAddChar);
+    $('btnConvSearch').addEventListener('click', () => {
+      const box = $('convSearchBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        $('convSearch').focus();
+      } else {
+        $('convSearch').value = '';
+        renderConvList();
+      }
+    });
+    $('btnAddContact').addEventListener('click', openAddChar);
+    $('btnMomentsBack').addEventListener('click', () => switchTab('discover'));
+    $('btnLettersBack').addEventListener('click', () => switchTab('discover'));
+    document.querySelectorAll('.discover-cell').forEach((cell) => {
+      cell.addEventListener('click', () => switchTab(cell.dataset.discover));
+    });
+    $('setKeepAlive').addEventListener('change', (e) => {
+      state.settings.keepAlive = e.target.checked;
+      saveState();
+      applyKeepAlive();
+    });
+    $('msgBanner').addEventListener('click', () => {
+      const id = $('msgBanner').dataset.charId;
+      hideMsgBanner();
+      if (id) openChat(id);
+    });
+    $('msgBannerClose').addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideMsgBanner();
+    });
+    $('quoteBarClose').addEventListener('click', clearPendingQuote);
+    $('msgMenu').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn || !menuMsg) return;
+      const msg = menuMsg;
+      if (btn.dataset.act === 'quote') {
+        setPendingQuote(msg);
+        closeMsgMenu();
+      } else if (btn.dataset.act === 'copy') {
+        const text = quoteTextOf(msg);
+        closeMsgMenu();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已复制')).catch(() => showToast('复制失败'));
+        } else {
+          showToast('复制失败');
+        }
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (Date.now() - menuOpenedAt < 350) return;
+      if (!e.target.closest('#msgMenu')) closeMsgMenu();
+    });
+    messagesEl.addEventListener('touchstart', (e) => {
+      const row = e.target.closest('.msg[data-id]');
+      if (!row) return;
+      const t = e.touches[0];
+      pressStart = { x: t.clientX, y: t.clientY };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        pressStart = null;
+        openMsgMenu(row);
+      }, 500);
+    }, { passive: true });
+    messagesEl.addEventListener('touchmove', (e) => {
+      if (!pressStart) return;
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - pressStart.x) > 8 || Math.abs(t.clientY - pressStart.y) > 8) {
+        clearTimeout(pressTimer);
+        pressStart = null;
+      }
+    }, { passive: true });
+    messagesEl.addEventListener('touchend', () => { clearTimeout(pressTimer); pressStart = null; });
+    messagesEl.addEventListener('touchcancel', () => { clearTimeout(pressTimer); pressStart = null; });
+    messagesEl.addEventListener('contextmenu', (e) => {
+      const row = e.target.closest('.msg[data-id]');
+      if (!row) return;
+      e.preventDefault();
+      openMsgMenu(row);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.settings.keepAlive) applyKeepAlive();
+    });
+
+    plusPanel.addEventListener('click', (e) => {
+      const btn = e.target.closest('.plus-item');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      closePanels();
+      if (action === 'ask') openAsk();
+      else if (action === 'cards') openCards();
+      else if (action === 'stickers') openStickers();
+      else if (action === 'dice') openDice();
+      else if (action === 'redpacket') openPacketCompose('redpacket');
+      else if (action === 'transfer') openPacketCompose('transfer');
+      else if (action === 'settings') openSettings();
+      else if (action === 'moments') switchTab('moments');
+    });
+
+    $('btnSaveSettings').addEventListener('click', saveSettings);
+    $('btnClearChat').addEventListener('click', clearChat);
+
+    $('packetCancel').addEventListener('click', closePacketCompose);
+    $('packetSend').addEventListener('click', sendPacketMine);
+    $('payKeypad').addEventListener('click', (e) => {
+      const key = e.target.closest('[data-key]');
+      if (key) pressPayKey(key.dataset.key);
+    });
+    $('packetMask').addEventListener('click', (e) => { if (e.target === $('packetMask')) closePacketCompose(); });
+
+    $('btnChatMore').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('chatMenu').classList.toggle('hidden');
+    });
+    $('chatMenu').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-menu]');
+      if (!item) return;
+      $('chatMenu').classList.add('hidden');
+      if (item.dataset.menu === 'profile') openCharProfile();
+      else if (item.dataset.menu === 'call') startCall('outgoing');
+    });
+    document.addEventListener('click', (e) => {
+      if ($('chatMenu').classList.contains('hidden')) return;
+      if (e.target.closest('#chatMenu') || e.target.closest('#btnChatMore')) return;
+      $('chatMenu').classList.add('hidden');
+    });
+    $('charClose').addEventListener('click', closeCharProfile);
+    $('charSave').addEventListener('click', saveCharProfile);
+    $('charDelete').addEventListener('click', deleteCharacter);
+    $('charMask').addEventListener('click', (e) => { if (e.target === $('charMask')) closeCharProfile(); });
+
+    $('addCharClose').addEventListener('click', closeAddChar);
+    $('addCharCancel').addEventListener('click', closeAddChar);
+    $('addCharOk').addEventListener('click', createCharacter);
+    $('addCharMask').addEventListener('click', (e) => { if (e.target === $('addCharMask')) closeAddChar(); });
+    $('newCharName').addEventListener('keydown', (e) => { if (e.key === 'Enter') createCharacter(); });
+
+    $('newCharAvatar').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        pendingNewAvatar = await compressPhoto(file, 240);
+        paintAvatarBox($('newCharAvatarPreview'), '', pendingNewAvatar);
+      } catch (err) { showToast('头像处理失败'); }
+    });
+    $('charAvatarFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        pendingCharAvatar = await compressPhoto(file, 240);
+        paintAvatarBox($('charAvatarPreview'), '', pendingCharAvatar);
+      } catch (err) { showToast('头像处理失败'); }
+    });
+    $('myAvatarFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        state.myAvatar = await compressPhoto(file, 240);
+        saveState();
+        paintAvatarBox($('myAvatarPreview'), '', state.myAvatar);
+        if (activeTab === 'chat') renderMessages();
+        if (activeTab === 'moments') renderMoments();
+        showToast('头像已更新');
+      } catch (err) { showToast('头像处理失败'); }
+    });
+
+    $('btnComposeMoment').addEventListener('click', openMomentCompose);
+    $('momentClose').addEventListener('click', closeMomentCompose);
+    $('momentCancel').addEventListener('click', closeMomentCompose);
+    $('momentPublish').addEventListener('click', publishMoment);
+    $('momentMask').addEventListener('click', (e) => { if (e.target === $('momentMask')) closeMomentCompose(); });
+    $('momentImage').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        pendingMomentImage = await compressPhoto(file, 900);
+        $('momentImg').src = pendingMomentImage;
+        $('momentImgPreview').classList.remove('hidden');
+      } catch (err) { showToast('图片处理失败'); }
+    });
+    $('btnRemoveMomentImg').addEventListener('click', () => {
+      pendingMomentImage = '';
+      $('momentImg').src = '';
+      $('momentImgPreview').classList.add('hidden');
+    });
+
+    ['setDelayMin', 'setDelayMax'].forEach((id) => {
+      $(id).addEventListener('change', readInteractionSettings);
+    });
+    $('setDelayUnit').addEventListener('change', readInteractionSettings);
+
+    $('moreSettings').addEventListener('change', onAdvancedSettingChange);
+    $('moreSettings').addEventListener('click', onAdvancedSettingClick);
+    $('btnOpenCardsFromSettings').addEventListener('click', openCards);
+    $('btnAddCharFromSettings').addEventListener('click', openAddChar);
+
+    $('patClose').addEventListener('click', closePatEditor);
+    $('patCancel').addEventListener('click', closePatEditor);
+    $('patSave').addEventListener('click', savePatEditor);
+    $('patMask').addEventListener('click', (e) => { if (e.target === $('patMask')) closePatEditor(); });
+
+    $('tabbar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-item');
+      if (btn) switchTab(btn.dataset.tab);
+    });
+    $('btnWriteLetter').addEventListener('click', () => {
+      cancelLetterReply();
+      $('letterCompose').classList.remove('hidden');
+      $('letterText').focus();
+    });
+    $('btnCancelLetter').addEventListener('click', () => {
+      $('letterCompose').classList.add('hidden');
+      cancelLetterReply();
+    });
+    $('btnCancelReply').addEventListener('click', cancelLetterReply);
+    $('btnSendLetter').addEventListener('click', sendLetter);
+
+    $('btnCallDecline').addEventListener('click', () => endCall(callState === 'outgoing' ? 'canceled' : 'declined'));
+    $('btnCallAccept').addEventListener('click', connectCall);
+    $('btnCallHangup').addEventListener('click', () => endCall('ended'));
+    $('btnCallMute').addEventListener('click', toggleMute);
+    $('btnCallMin').addEventListener('click', minimizeCall);
+    $('miniCall').addEventListener('click', restoreCall);
+    $('btnMiniEnd').addEventListener('click', (e) => { e.stopPropagation(); endCall('ended'); });
+
+    $('bgFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      changeBackground(file);
+    });
+    $('btnBgReset').addEventListener('click', () => {
+      state.background = '';
+      saveState();
+      applyTheme();
+      showToast('已恢复默认背景');
+    });
+    $('myBubbleColor').addEventListener('input', (e) => {
+      if (!validHex(e.target.value)) return;
+      state.myBubbleColor = e.target.value;
+      applyTheme();
+    });
+    $('myBubbleColor').addEventListener('change', saveState);
+    $('themBubbleColor').addEventListener('input', (e) => {
+      if (!validHex(e.target.value)) return;
+      state.themBubbleColor = e.target.value;
+      applyTheme();
+    });
+    $('themBubbleColor').addEventListener('change', saveState);
+    $('myTextColor').addEventListener('input', (e) => {
+      if (!validHex(e.target.value)) return;
+      state.myTextColor = e.target.value;
+      applyTheme();
+    });
+    $('myTextColor').addEventListener('change', saveState);
+    $('themTextColor').addEventListener('input', (e) => {
+      if (!validHex(e.target.value)) return;
+      state.themTextColor = e.target.value;
+      applyTheme();
+    });
+    $('themTextColor').addEventListener('change', saveState);
+
+    $('cardsClose').addEventListener('click', closeCards);
+    $('cardsMask').addEventListener('click', (e) => { if (e.target === $('cardsMask')) closeCards(); });
+    $('btnBatchAdd').addEventListener('click', batchAddCards);
+    $('libSearch').addEventListener('input', (e) => {
+      libQuery = e.target.value.trim();
+      libSelected.clear();
+      renderLibList();
+    });
+    $('libSelectAll').addEventListener('change', toggleSelectAll);
+    $('libBatchDel').addEventListener('click', deleteSelectedCards);
+    $('libMoveBtn').addEventListener('click', moveSelectedCards);
+
+    $('groupCancel').addEventListener('click', closeGroupModal);
+    $('groupOk').addEventListener('click', createGroup);
+    $('groupMask').addEventListener('click', (e) => { if (e.target === $('groupMask')) closeGroupModal(); });
+    $('groupName').addEventListener('keydown', (e) => { if (e.key === 'Enter') createGroup(); });
+
+    $('stickersClose').addEventListener('click', closeStickers);
+    $('stickersMask').addEventListener('click', (e) => { if (e.target === $('stickersMask')) closeStickers(); });
+    $('stickerFiles').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      addStickerFiles(files);
+    });
+
+    $('askCancel').addEventListener('click', closeAsk);
+    $('askMask').addEventListener('click', (e) => { if (e.target === $('askMask')) closeAsk(); });
+    $('btnAddOption').addEventListener('click', () => addAskOption());
+    $('askSend').addEventListener('click', sendQuestion);
+    $('askMode').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      askMode = btn.dataset.mode;
+      $('askMode').querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b === btn));
+    });
+
+    $('btnRoll').addEventListener('click', rollDice);
+    $('diceClose').addEventListener('click', closeDice);
+    $('diceMask').addEventListener('click', (e) => { if (e.target === $('diceMask')) closeDice(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCards(); closeStickers(); closeAsk(); closeDice(); closeGroupModal(); closePanels();
+        closeAddChar(); closeCharProfile(); closeMomentCompose(); closePatEditor(); closePacketCompose();
+      }
+    });
+  }
+
+  // ---------- init ----------
+  const initChar = activeChar();
+  if (initChar) {
+    state.activeCharId = initChar.id;
+    state.messages = initChar.messages;
+    state.them = initChar.name;
+  }
+  renderHeader();
+  applyTheme();
+  initDiceOptions();
+  initEmojis();
+  renderMessages();
+  renderConvList();
+  bindEvents();
+  renderTabBadge();
+  $('setKeepAlive').checked = !!state.settings.keepAlive;
+  applyKeepAlive();
+  document.addEventListener('pointerdown', () => {
+    if (state.settings.keepAlive) applyKeepAlive();
+  }, { once: true });
+  setInterval(proactiveTick, 5000);
+  setInterval(callTick, 5000);
+  setInterval(momentTick, 30000);
+  saveState();
+})();

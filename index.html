@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fbf7e8" />
+<title>字卡传讯</title>
+<link rel="stylesheet" href="styles.css?v=28" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 消息列表 -->
+  <section class="page" id="pageMessages">
+    <header class="nav nav-plain conv-nav">
+      <div class="nav-side"></div>
+      <div class="nav-center">
+        <div class="nav-name">微信</div>
+      </div>
+      <div class="nav-side conv-nav-actions">
+        <button class="nav-btn" id="btnConvSearch" aria-label="搜索" title="搜索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        </button>
+        <button class="nav-btn round-add" id="btnAddChar" aria-label="添加梦角" title="添加梦角">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="page-scroll conv-page">
+      <div class="search-box hidden" id="convSearchBox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input type="search" id="convSearch" placeholder="搜索" autocomplete="off" />
+      </div>
+      <div class="conv-list" id="convList"></div>
+    </div>
+  </section>
+
+  <!-- 聊天 -->
+  <section class="page hidden" id="pageChat">
+    <header class="nav">
+      <button class="nav-back" id="btnBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center">
+        <div class="nav-name" id="themName">阿岚</div>
+        <div class="nav-sub"><span id="appTitle">字卡传讯</span><span class="nav-dot">·</span><span id="status">在线</span></div>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-btn" id="btnChatMore" aria-label="更多" title="更多">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="chat-menu hidden" id="chatMenu">
+      <button type="button" data-menu="profile">角色资料</button>
+      <button type="button" data-menu="call">语音通话</button>
+    </div>
+
+    <main class="messages" id="messages"></main>
+
+    <footer class="composer">
+      <div class="plus-panel hidden" id="plusPanel">
+        <div class="plus-grid">
+          <button class="plus-item" data-action="ask">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.2 2.4c-.6.2-.8.7-.8 1.3v.4"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg>
+            </span>
+            问问你
+          </button>
+          <button class="plus-item" data-action="cards">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7.5 9.5h9M7.5 13h9M7.5 16.5h5"/></svg>
+            </span>
+            字卡库
+          </button>
+          <button class="plus-item" data-action="stickers">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 14c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/></svg>
+            </span>
+            表情包
+          </button>
+          <button class="plus-item" data-action="dice">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4.5" y="4.5" width="15" height="15" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/></svg>
+            </span>
+            骰子
+          </button>
+          <button class="plus-item" data-action="redpacket">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8.5 5c.6 2.2 1.8 3.4 3.5 3.4S14.9 7.2 15.5 5"/><path d="M12 10.6v3.2"/></svg>
+            </span>
+            红包
+          </button>
+          <button class="plus-item" data-action="transfer">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17"/><path d="M7 15h4"/></svg>
+            </span>
+            转账
+          </button>
+          <button class="plus-item" data-action="settings">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
+            </span>
+            设置
+          </button>
+          <button class="plus-item" data-action="moments">
+            <span class="plus-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>
+            </span>
+            朋友圈
+          </button>
+        </div>
+      </div>
+
+      <div class="emoji-panel hidden" id="emojiRow"></div>
+
+      <div class="quote-bar hidden" id="quoteBar">
+        <div class="quote-bar-text" id="quoteBarText"></div>
+        <button class="quote-bar-close" id="quoteBarClose" aria-label="取消引用">×</button>
+      </div>
+
+      <div class="input-row">
+        <button class="tool-btn" id="btnVoice" aria-label="语音">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9.1" y="3" width="5.8" height="11" rx="2.9"/>
+            <path d="M5.9 11.4a6.1 6.1 0 0 0 12.2 0"/>
+            <path d="M12 17.5V21"/>
+            <path d="M9 21h6"/>
+          </svg>
+        </button>
+        <input type="text" id="msgInput" class="msg-input" maxlength="300" placeholder="输入消息" autocomplete="off" />
+        <button class="tool-btn" id="btnEmoji" aria-label="表情">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.3c.8 1.1 2 1.7 3.4 1.7s2.6-.6 3.4-1.7"/><circle cx="9.2" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.6" r=".9" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <button class="tool-btn" id="btnPlus" aria-label="更多">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="send-btn hidden" id="btnSend">发送</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 朋友圈 -->
+  <section class="page hidden" id="pageMoments">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnMomentsBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center">
+        <div class="nav-name">朋友圈</div>
+        <div class="nav-sub">他的日常</div>
+      </div>
+      <button class="nav-btn" id="btnComposeMoment" aria-label="发朋友圈" title="发朋友圈">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+    <div class="page-scroll" id="momentsBody"></div>
+  </section>
+
+  <!-- 信件 -->
+  <section class="page hidden" id="pageLetters">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnLettersBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center">
+        <div class="nav-name">信件</div>
+        <div class="nav-sub">慢一点的消息</div>
+      </div>
+      <button class="nav-text-btn" id="btnWriteLetter">写信</button>
+    </header>
+    <div class="page-scroll letters-page">
+      <div class="letter-compose hidden" id="letterCompose">
+        <div class="letter-reply-hint hidden" id="letterReplyHint">
+          <span id="letterReplyLabel">回复来信</span>
+          <button id="btnCancelReply" type="button">×</button>
+        </div>
+        <textarea id="letterText" rows="4" maxlength="500" placeholder="写一封慢慢到的信…"></textarea>
+        <div class="letter-actions">
+          <button class="ghost-btn" id="btnCancelLetter">收起</button>
+          <button class="solid-btn" id="btnSendLetter">寄出</button>
+        </div>
+      </div>
+      <div class="letters-list" id="lettersList"></div>
+    </div>
+  </section>
+
+  <!-- 通讯录 -->
+  <section class="page hidden" id="pageContacts">
+    <header class="nav nav-plain">
+      <div class="nav-side"></div>
+      <div class="nav-center">
+        <div class="nav-name">通讯录</div>
+      </div>
+      <div class="nav-side">
+        <button class="nav-btn" id="btnAddContact" aria-label="添加梦角" title="添加梦角">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="page-scroll conv-page">
+      <div class="contact-list" id="contactList"></div>
+    </div>
+  </section>
+
+  <!-- 发现 -->
+  <section class="page hidden" id="pageDiscover">
+    <header class="nav nav-plain">
+      <div class="nav-side"></div>
+      <div class="nav-center">
+        <div class="nav-name">发现</div>
+      </div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll discover-page">
+      <button class="discover-cell" type="button" data-discover="moments">
+        <span class="discover-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2.1 4.7-4.7 2.1 2.1-4.7z"/></svg>
+        </span>
+        <span class="discover-label">朋友圈</span>
+        <span class="discover-arrow">›</span>
+      </button>
+      <button class="discover-cell" type="button" data-discover="letters">
+        <span class="discover-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+        </span>
+        <span class="discover-label">信件</span>
+        <span class="discover-arrow">›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 设置 -->
+  <section class="page hidden" id="pageSettings">
+    <header class="nav nav-plain">
+      <div class="nav-side"></div>
+      <div class="nav-center">
+        <div class="nav-name">设置</div>
+        <div class="nav-sub">都保存在本机</div>
+      </div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll settings-page">
+      <div class="sheet-body">
+        <label class="field"><span>网站标题</span><input type="text" id="setTitle" maxlength="20" /></label>
+        <div class="field-row">
+          <label class="field"><span>当前梦角名字</span><input type="text" id="setThem" maxlength="12" /></label>
+          <label class="field"><span>我的用户名</span><input type="text" id="setMe" maxlength="12" /></label>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">我的头像</div>
+          <div class="bg-row">
+            <div class="avatar-preview" id="myAvatarPreview"></div>
+            <div class="bg-btns">
+              <label class="mini-ghost" for="myAvatarFile">更换头像</label>
+            </div>
+          </div>
+          <input type="file" id="myAvatarFile" class="sr-file" accept="image/*" />
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">聊天背景</div>
+          <div class="bg-row">
+            <div class="bg-preview" id="bgPreview"></div>
+            <div class="bg-btns">
+              <label class="mini-ghost" for="bgFile">更换图片</label>
+              <button class="mini-ghost" id="btnBgReset">恢复默认</button>
+            </div>
+          </div>
+          <input type="file" id="bgFile" class="sr-file" accept="image/*" />
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">气泡颜色</div>
+          <div class="color-row">
+            <span>我的气泡</span>
+            <input type="color" id="myBubbleColor" value="#0099ff" />
+          </div>
+          <div class="color-row">
+            <span>对方气泡</span>
+            <input type="color" id="themBubbleColor" value="#ffffff" />
+          </div>
+          <div class="color-row">
+            <span>我的文字</span>
+            <input type="color" id="myTextColor" value="#ffffff" />
+          </div>
+          <div class="color-row">
+            <span>对方文字</span>
+            <input type="color" id="themTextColor" value="#222222" />
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">后台运行</div>
+          <div class="setting-row">
+            <span>后台保活</span>
+            <label class="switch"><input type="checkbox" id="setKeepAlive" /><span></span></label>
+          </div>
+          <p class="note">开启后会播放静音音频并尝试保持屏幕常亮，减少切到后台时消息暂停。</p>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">互动节奏</div>
+          <div class="setting-row">
+            <span>随机回复间隔</span>
+            <div class="inline-ctrl">
+              <input type="number" id="setDelayMin" min="1" max="86400" />
+              <em>~</em>
+              <input type="number" id="setDelayMax" min="1" max="86400" />
+              <select id="setDelayUnit">
+                <option value="s">秒</option>
+                <option value="m">分</option>
+                <option value="h">时</option>
+              </select>
+            </div>
+          </div>
+          <div id="moreSettings"></div>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">梦角管理</div>
+          <div class="char-manage-list" id="charManageList"></div>
+          <button class="solid-btn wide-btn" id="btnAddCharFromSettings">＋ 添加梦角</button>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">字卡管理</div>
+          <div class="manage-summary" id="cardManageSummary"></div>
+          <button class="solid-btn wide-btn" id="btnOpenCardsFromSettings">打开字卡库管理</button>
+          <p class="note">在字卡库里可以新建分组、批量添加和删除字卡；回复会从全部字卡里随机抽取。</p>
+        </div>
+
+        <p class="note">所有数据都保存在本机浏览器；换设备不会同步。</p>
+        <div class="sheet-actions">
+          <button class="ghost-btn" id="btnClearChat">清空聊天</button>
+          <button class="solid-btn" id="btnSaveSettings">保存</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 下标栏 -->
+  <nav class="tabbar" id="tabbar">
+    <button class="tab-item is-active" data-tab="messages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.2 2.2 0 0 1 6.7 4h10.6a2.2 2.2 0 0 1 2.2 2.2v6.6a2.2 2.2 0 0 1-2.2 2.2H9.5L5.6 18.6a.7.7 0 0 1-1.1-.6v-2.2a2.3 2.3 0 0 1 0-1.2V6.2Z"/></svg>
+      <span>微信</span>
+      <i class="tab-badge hidden" id="tabBadge">0</i>
+    </button>
+    <button class="tab-item" data-tab="contacts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.2" cy="8.4" r="3.4"/><path d="M3.6 19.2c.5-3.2 2.7-5 5.6-5s5.1 1.8 5.6 5"/><path d="M16.4 5.6h4M16.4 9.4h4M16.4 13.2h3"/></svg>
+      <span>通讯录</span>
+    </button>
+    <button class="tab-item" data-tab="discover">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg>
+      <span>发现</span>
+    </button>
+    <button class="tab-item" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/></svg>
+      <span>我</span>
+    </button>
+  </nav>
+</div>
+
+<!-- 字卡库 -->
+<div class="mask hidden" id="cardsMask">
+  <div class="sheet tall">
+    <div class="sheet-head"><h2>字卡库</h2><button class="close-btn" id="cardsClose">×</button></div>
+    <div class="lib-search">
+      <input type="search" id="libSearch" placeholder="搜索字卡内容" autocomplete="off" />
+    </div>
+    <div class="lib-chips" id="libChips"></div>
+    <div class="sheet-body cards-body">
+      <div class="batch-box">
+        <textarea id="batchText" rows="3" placeholder="批量添加：每行一条字卡"></textarea>
+        <div class="batch-row">
+          <select id="batchGroup"></select>
+          <button class="mini-solid" id="btnBatchAdd">批量添加</button>
+        </div>
+      </div>
+      <div class="lib-manage">
+        <label class="lib-selectall"><input type="checkbox" id="libSelectAll" /> 全选</label>
+        <span class="lib-picked" id="libPicked">已选 0 条</span>
+        <button class="lib-batch-del" id="libBatchDel">删除</button>
+        <div class="lib-move">
+          <select id="libMoveGroup"></select>
+          <button class="lib-move-btn" id="libMoveBtn">移动</button>
+        </div>
+      </div>
+      <div class="lib-count" id="libCount">0 条</div>
+      <div class="lib-list" id="libList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 表情包 -->
+<div class="mask hidden" id="stickersMask">
+  <div class="sheet tall">
+    <div class="sheet-head">
+      <h2>表情包 <em id="stickerCount">0 张</em></h2>
+      <button class="close-btn" id="stickersClose">×</button>
+    </div>
+    <div class="sheet-body">
+      <label class="upload-btn" for="stickerFiles">批量添加图片</label>
+      <input type="file" id="stickerFiles" class="sr-file" accept="image/*" multiple />
+      <div class="sticker-grid" id="stickerGrid"></div>
+      <p class="note">支持一次选择多张，图片会自动压缩后保存在本机。聊天时对方会随机用表情回你。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 新建分组 -->
+<div class="mask hidden" id="groupMask">
+  <div class="mini-modal">
+    <h3>新建分组</h3>
+    <input type="text" id="groupName" maxlength="12" placeholder="分组名称" />
+    <div class="mini-actions">
+      <button class="ghost-btn" id="groupCancel">取消</button>
+      <button class="solid-btn" id="groupOk">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 问问你 -->
+<div class="mask ask-mask hidden" id="askMask">
+  <div class="ask-panel">
+    <div class="ask-head">
+      <span class="ask-icon">?</span>
+      <h2>问问你</h2>
+    </div>
+    <textarea id="askQuestion" class="ask-question" rows="3" placeholder="输入你想问的问题…"></textarea>
+    <div class="ask-row">
+      <span class="ask-label">选项</span>
+      <div class="seg" id="askMode">
+        <button class="is-active" data-mode="single">单选</button>
+        <button data-mode="multi">多选</button>
+      </div>
+    </div>
+    <div class="ask-options" id="askOptions"></div>
+    <button class="add-option" id="btnAddOption">+ 添加选项</button>
+    <div class="ask-actions">
+      <button class="ghost-btn" id="askCancel">取消</button>
+      <button class="dark-btn" id="askSend">发送问题</button>
+    </div>
+  </div>
+</div>
+
+<!-- 决策骰子 -->
+<div class="mask hidden" id="diceMask">
+  <div class="dice-panel">
+    <button class="close-btn dice-close" id="diceClose">×</button>
+    <div class="dice-title">决策骰子</div>
+    <div class="dice-face" id="diceFace">？</div>
+    <div class="dice-options" id="diceOptions"></div>
+    <button class="roll-btn" id="btnRoll">掷一次</button>
+  </div>
+</div>
+
+<!-- 转账 / 红包 -->
+<div class="mask hidden packet-mask" id="packetMask">
+  <div class="pay-page">
+    <header class="pay-nav">
+      <button class="pay-back" id="packetCancel" aria-label="返回">‹</button>
+      <h2 id="packetTitle">转账</h2>
+      <span class="pay-nav-space"></span>
+    </header>
+    <div class="pay-peer">
+      <div class="pay-peer-main">
+        <div class="pay-peer-name" id="payPeerName">转账给 阿岚</div>
+        <div class="pay-peer-sub">字卡传讯</div>
+      </div>
+      <div class="pay-peer-avatar" id="payPeerAvatar">阿</div>
+    </div>
+    <div class="pay-card">
+      <div class="pay-label" id="payLabel">转账金额</div>
+      <div class="pay-amount-row">
+        <span class="pay-yuan">¥</span>
+        <input id="packetAmount" class="pay-amount" type="text" inputmode="none" placeholder=" " readonly />
+        <span class="pay-caret"></span>
+      </div>
+      <div class="pay-line"></div>
+      <input id="packetGreeting" class="pay-note" type="text" maxlength="20" placeholder="添加转账说明" />
+    </div>
+    <div class="pay-keypad" id="payKeypad">
+      <button class="pay-key" data-key="1">1</button>
+      <button class="pay-key" data-key="2">2</button>
+      <button class="pay-key" data-key="3">3</button>
+      <button class="pay-key pay-del" data-key="del" aria-label="删除">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5H20a1.6 1.6 0 0 1 1.6 1.6v10.8A1.6 1.6 0 0 1 20 19H9.5L3.2 12.7a1 1 0 0 1 0-1.4z"/><path d="m13 9.5 5 5M18 9.5l-5 5"/></svg>
+      </button>
+      <button class="pay-key" data-key="4">4</button>
+      <button class="pay-key" data-key="5">5</button>
+      <button class="pay-key" data-key="6">6</button>
+      <button class="pay-submit" id="packetSend">转账</button>
+      <button class="pay-key" data-key="7">7</button>
+      <button class="pay-key" data-key="8">8</button>
+      <button class="pay-key" data-key="9">9</button>
+      <button class="pay-key pay-zero" data-key="0">0</button>
+      <button class="pay-key" data-key=".">.</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<!-- 新消息横幅 -->
+<div class="msg-banner hidden" id="msgBanner">
+  <div class="msg-banner-avatar" id="msgBannerAvatar">阿</div>
+  <div class="msg-banner-body">
+    <div class="msg-banner-name" id="msgBannerName">阿岚</div>
+    <div class="msg-banner-text" id="msgBannerText"></div>
+  </div>
+  <button class="msg-banner-close" id="msgBannerClose" aria-label="关闭">×</button>
+</div>
+
+<!-- 长按消息菜单 -->
+<div class="msg-menu hidden" id="msgMenu">
+  <button type="button" data-act="quote">引用</button>
+  <button type="button" data-act="copy">复制</button>
+</div>
+
+<!-- 拍一拍内容 -->
+<div class="mask hidden" id="patMask">
+  <div class="sheet">
+    <div class="sheet-head"><h2>对方拍一拍内容</h2><button class="close-btn" id="patClose">×</button></div>
+    <div class="sheet-body">
+      <p class="note">每行一条，聊天里随机取用。</p>
+      <textarea id="patTextArea" class="pat-textarea" rows="10"></textarea>
+      <div class="sheet-actions">
+        <button class="ghost-btn" id="patCancel">取消</button>
+        <button class="solid-btn" id="patSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 发朋友圈 -->
+<div class="mask hidden" id="momentMask">
+  <div class="sheet">
+    <div class="sheet-head"><h2>发朋友圈</h2><button class="close-btn" id="momentClose">×</button></div>
+    <div class="sheet-body">
+      <textarea id="momentText" class="moment-input" rows="5" maxlength="500" placeholder="这一刻的想法…"></textarea>
+      <div class="moment-img-preview hidden" id="momentImgPreview">
+        <img id="momentImg" alt="朋友圈图片" />
+        <button id="btnRemoveMomentImg" aria-label="删除图片">×</button>
+      </div>
+      <label class="upload-btn" for="momentImage">添加图片</label>
+      <input type="file" id="momentImage" class="sr-file" accept="image/*" />
+      <div class="sheet-actions">
+        <button class="ghost-btn" id="momentCancel">取消</button>
+        <button class="solid-btn" id="momentPublish">发布</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 添加梦角 -->
+<div class="mask hidden" id="addCharMask">
+  <div class="sheet">
+    <div class="sheet-head"><h2>添加梦角</h2><button class="close-btn" id="addCharClose">×</button></div>
+    <div class="sheet-body">
+      <div class="avatar-edit">
+        <label class="avatar-pick" for="newCharAvatar" id="newCharAvatarPreview">头像</label>
+        <span>点击上传头像（可选）</span>
+      </div>
+      <input type="file" id="newCharAvatar" class="sr-file" accept="image/*" />
+      <label class="field"><span>名字</span><input type="text" id="newCharName" maxlength="12" placeholder="给他取个名字" /></label>
+      <div class="sheet-actions">
+        <button class="ghost-btn" id="addCharCancel">取消</button>
+        <button class="solid-btn" id="addCharOk">添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 角色资料 -->
+<div class="mask hidden" id="charMask">
+  <div class="sheet">
+    <div class="sheet-head"><h2>角色资料</h2><button class="close-btn" id="charClose">×</button></div>
+    <div class="sheet-body">
+      <div class="avatar-edit">
+        <label class="avatar-pick" for="charAvatarFile" id="charAvatarPreview">头像</label>
+        <span>点击更换头像</span>
+      </div>
+      <input type="file" id="charAvatarFile" class="sr-file" accept="image/*" />
+      <label class="field"><span>名字</span><input type="text" id="charName" maxlength="12" /></label>
+      <div class="sheet-actions">
+        <button class="ghost-btn danger" id="charDelete">删除</button>
+        <button class="solid-btn" id="charSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通话 -->
+<div class="call-screen hidden" id="callScreen">
+  <div class="call-top">
+    <div class="call-avatar" id="callAvatar">阿</div>
+    <div class="call-name" id="callName">阿岚</div>
+    <div class="call-status" id="callStatus">邀请你语音通话…</div>
+  </div>
+  <div class="call-actions" id="callRinging">
+    <div class="call-action">
+      <button class="call-btn decline" id="btnCallDecline"><span class="call-btn-icon">×</span></button>
+      <span>挂断</span>
+    </div>
+    <div class="call-action" id="acceptAction">
+      <button class="call-btn accept" id="btnCallAccept"><span class="call-btn-icon">✓</span></button>
+      <span>接听</span>
+    </div>
+  </div>
+  <div class="call-actions hidden" id="callOngoing">
+    <div class="call-action">
+      <button class="call-btn mute" id="btnCallMute"><span class="call-btn-icon">静</span></button>
+      <span>静音</span>
+    </div>
+    <div class="call-action">
+      <button class="call-btn mute" id="btnCallMin"><span class="call-btn-icon">▾</span></button>
+      <span>收起</span>
+    </div>
+    <div class="call-action">
+      <button class="call-btn decline" id="btnCallHangup"><span class="call-btn-icon">×</span></button>
+      <span>挂断</span>
+    </div>
+  </div>
+</div>
+
+<!-- 通话小窗 -->
+<div class="mini-call hidden" id="miniCall">
+  <div class="mini-avatar" id="miniAvatar">阿</div>
+  <div class="mini-info">
+    <div class="mini-name" id="miniName">阿岚</div>
+    <div class="mini-time" id="miniTime">00:00</div>
+  </div>
+  <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
+</div>
+
+<script src="app.js?v=28"></script>
+</body>
+</html>
