@@ -170,6 +170,7 @@
       me: '小满',
       myAvatar: '',
       background: '',
+      deskWallpaper: '',
       momentsCover: '',
       meId: 'wxid_' + Math.random().toString(36).slice(2, 10),
       meStatus: '',
@@ -398,6 +399,7 @@
         me: textOr(saved.me, base.me, 12),
         myAvatar: typeof saved.myAvatar === 'string' && saved.myAvatar.startsWith('data:image/') ? saved.myAvatar : '',
         background: typeof saved.background === 'string' && saved.background.startsWith('data:image/') ? saved.background : '',
+        deskWallpaper: typeof saved.deskWallpaper === 'string' && saved.deskWallpaper.startsWith('data:image/') ? saved.deskWallpaper : '',
         momentsCover: typeof saved.momentsCover === 'string' && saved.momentsCover.startsWith('data:image/') ? saved.momentsCover : '',
         meId: typeof saved.meId === 'string' && saved.meId ? saved.meId : 'wxid_' + Math.random().toString(36).slice(2, 10),
         meStatus: textOr(saved.meStatus, '', 20),
@@ -549,6 +551,35 @@
       preview.style.backgroundSize = '';
       preview.style.backgroundPosition = '';
     }
+  }
+
+  function renderDeskBgPreview() {
+    const preview = $('deskBgPreview');
+    if (!preview) return;
+    if (state.deskWallpaper) {
+      preview.style.backgroundImage = 'url("' + state.deskWallpaper + '")';
+      preview.style.backgroundSize = 'cover';
+      preview.style.backgroundPosition = 'center';
+    } else {
+      preview.style.backgroundImage = '';
+      preview.style.backgroundSize = '';
+      preview.style.backgroundPosition = '';
+    }
+  }
+
+  function applyDeskWallpaper() {
+    const desk = $('desktop');
+    if (!desk) return;
+    if (state.deskWallpaper) {
+      desk.style.backgroundImage = 'url("' + state.deskWallpaper + '")';
+      desk.style.backgroundSize = 'cover';
+      desk.style.backgroundPosition = 'center';
+    } else {
+      desk.style.backgroundImage = '';
+      desk.style.backgroundSize = '';
+      desk.style.backgroundPosition = '';
+    }
+    renderDeskBgPreview();
   }
 
   function isValidMessage(m) {
@@ -793,6 +824,104 @@
     bannerTimer = setTimeout(hideMsgBanner, 4200);
   }
 
+  function downloadJson(obj, name) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function exportCards() {
+    downloadJson({
+      app: 'zika-chuanxun',
+      type: 'cards',
+      exportedAt: Date.now(),
+      groups: state.groups,
+      cards: state.cards,
+    }, '字卡-' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast('字卡已导出');
+  }
+
+  function exportStickers() {
+    downloadJson({
+      app: 'zika-chuanxun',
+      type: 'stickers',
+      exportedAt: Date.now(),
+      stickers: state.stickers,
+    }, '表情包-' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast('表情包已导出');
+  }
+
+  function exportAll() {
+    downloadJson({
+      app: 'zika-chuanxun',
+      type: 'full',
+      version: currentVersion(),
+      exportedAt: Date.now(),
+      data: state,
+    }, '字卡传讯备份-' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast('数据已导出');
+  }
+
+  async function importDataFile(file) {
+    if (!file) return;
+    try {
+      const obj = JSON.parse(await file.text());
+      if (obj && obj.type === 'cards' && Array.isArray(obj.cards)) {
+        const srcGroups = Array.isArray(obj.groups) ? obj.groups : [];
+        const idToGroup = {};
+        srcGroups.forEach((g) => {
+          if (!g || !g.name) return;
+          const gname = String(g.name).trim().slice(0, 20);
+          let target = state.groups.find((x) => x.name === gname);
+          if (!target) {
+            target = { id: uid('g'), name: gname };
+            state.groups.push(target);
+          }
+          idToGroup[g.id] = target.id;
+        });
+        let added = 0;
+        obj.cards.forEach((c) => {
+          const text = c && typeof c.text === 'string' ? c.text.trim().slice(0, 300) : '';
+          if (!text || state.cards.some((x) => x.text === text)) return;
+          const gid = idToGroup[c.groupId] || (state.groups[0] && state.groups[0].id);
+          if (!gid) return;
+          state.cards.push({ id: uid('c'), groupId: gid, text });
+          added++;
+        });
+        saveState();
+        if (!$('cardsMask').classList.contains('hidden')) renderLibList();
+        showToast('已导入 ' + added + ' 条字卡');
+        return;
+      }
+      if (obj && obj.type === 'stickers' && Array.isArray(obj.stickers)) {
+        let added = 0;
+        obj.stickers.forEach((s) => {
+          if (state.stickers.length >= MAX_STICKERS) return;
+          if (!s || typeof s.dataUrl !== 'string' || !s.dataUrl.startsWith('data:image/')) return;
+          if (state.stickers.some((x) => x.dataUrl === s.dataUrl)) return;
+          state.stickers.push({ id: uid('s'), name: String(s.name || '表情').slice(0, 30), dataUrl: s.dataUrl });
+          added++;
+        });
+        saveState();
+        showToast('已导入 ' + added + ' 张表情');
+        return;
+      }
+      const data = obj && obj.type === 'full' ? obj.data : obj;
+      if (!data || (!Array.isArray(data.characters) && !data.settings)) throw new Error('bad');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      showToast('导入成功，正在刷新…');
+      setTimeout(() => window.location.reload(), 600);
+    } catch (e) {
+      showToast('导入失败，文件格式不正确');
+    }
+  }
+
   async function checkUpdate() {
     const btn = $('btnCheckUpdate');
     const cur = currentVersion();
@@ -853,7 +982,7 @@
     const q = ($('convSearch').value || '').trim().toLowerCase();
     const chars = state.characters
       .slice()
-      .sort((a, b) => lastTsOf(b) - lastTsOf(a))
+      .sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (lastTsOf(b) - lastTsOf(a)))
       .filter((c) => !(c.chatCleared && !c.unread))
       .filter((c) => {
         if (!q) return true;
@@ -1009,7 +1138,7 @@
       row.appendChild(av);
       row.appendChild(name);
       row.appendChild(arrow);
-      row.addEventListener('click', () => openChat(c.id));
+      row.addEventListener('click', () => openFriendProfile(c.id));
       box.appendChild(row);
     });
   }
@@ -1032,12 +1161,200 @@
       saveState();
     }
     activeTab = 'chat';
+    $('app').classList.remove('sub-open');
     document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
     $('pageChat').classList.remove('hidden');
     $('app').classList.add('chat-open');
     renderHeader();
     renderMessages();
     scrollToBottom();
+  }
+
+  let friendId = null;
+  let profileReturn = 'contacts';
+
+  function showSubPage(id) {
+    document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
+    $(id).classList.remove('hidden');
+    $('app').classList.remove('chat-open');
+    $('app').classList.add('sub-open');
+  }
+
+  function openChatInfo() {
+    const c = activeChar();
+    if (!c) return;
+    setAvatar($('ciAvatar'), c.name, c.avatar);
+    $('ciName').textContent = c.name;
+    $('ciMute').checked = !!c.muted;
+    $('ciPin').checked = !!c.pinned;
+    $('ciRemind').checked = !!c.remind;
+    showSubPage('pageChatInfo');
+  }
+
+  function openFriendProfile(id, from) {
+    const c = charById(id);
+    if (!c) return;
+    friendId = c.id;
+    profileReturn = from || (activeTab === 'chat' ? 'chat' : 'contacts');
+    if (!c.wxid) {
+      c.wxid = 'wxid_' + Math.random().toString(36).slice(2, 12);
+      saveState();
+    }
+    setAvatar($('fpAvatar'), c.name, c.avatar);
+    $('fpName').textContent = c.name;
+    $('fpNick').textContent = '昵称：' + (c.nickname || c.name);
+    $('fpWxid').textContent = '微信号：' + c.wxid;
+    const thumbs = $('fpThumbs');
+    thumbs.textContent = '';
+    state.moments
+      .filter((p) => p.authorId === c.id && p.image)
+      .slice(0, 4)
+      .forEach((p) => {
+        const img = document.createElement('img');
+        img.src = p.image;
+        thumbs.appendChild(img);
+      });
+    showSubPage('pageFriendProfile');
+  }
+
+  function openFriendSettings() {
+    const c = charById(friendId);
+    if (!c) return;
+    $('fsName').textContent = c.name;
+    $('fsStar').checked = !!c.starred;
+    $('fsBlock').checked = !!c.blocked;
+    showSubPage('pageFriendSettings');
+  }
+
+  function backFromFriendProfile() {
+    if (profileReturn === 'chat') openChat(friendId);
+    else if (profileReturn === 'chatInfo') openChatInfo();
+    else switchTab('contacts');
+  }
+
+  function deleteFriendFromSettings() {
+    const c = charById(friendId);
+    if (!c) return;
+    if (state.characters.length <= 1) { showToast('至少保留一个梦角'); return; }
+    if (!window.confirm('删除这个梦角和全部聊天记录？')) return;
+    cancelReplies();
+    const wasActive = state.activeCharId === c.id;
+    state.characters = state.characters.filter((x) => x.id !== c.id);
+    state.moments = state.moments.filter((p) => p.authorId !== c.id);
+    state.moments.forEach((p) => { p.comments = p.comments.filter((cm) => cm.by !== c.id); });
+    if (wasActive) {
+      const next = state.characters[0];
+      state.activeCharId = next.id;
+      state.messages = next.messages;
+      state.them = next.name;
+    }
+    friendId = null;
+    saveState();
+    switchTab('contacts');
+    showToast('已删除');
+  }
+
+  let deskLatestId = null;
+  const TOGETHER_KEY = 'zika.togetherSince';
+
+  function paintDeskAvatar(el, avatar, name) {
+    if (!el) return;
+    if (avatar) {
+      el.style.backgroundImage = 'url("' + avatar + '")';
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = '';
+      el.textContent = (name || '?').slice(0, 1);
+    }
+  }
+
+  function ymd(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+
+  function togetherStart() {
+    const saved = localStorage.getItem(TOGETHER_KEY) || '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(saved)) return saved;
+    let earliest = Infinity;
+    state.characters.forEach((c) => {
+      (c.messages || []).forEach((m) => {
+        if (m.ts && m.ts < earliest) earliest = m.ts;
+      });
+    });
+    return ymd(new Date(earliest === Infinity ? Date.now() : earliest));
+  }
+
+  function daysSince(start) {
+    const parts = start.split('-').map(Number);
+    const s = new Date(parts[0], parts[1] - 1, parts[2]);
+    const t = new Date();
+    t.setHours(0, 0, 0, 0);
+    return Math.max(1, Math.round((t - s) / 86400000) + 1);
+  }
+
+  function updateDesktop() {
+    applyDeskWallpaper();
+    const now = new Date();
+    $('deskClock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+    const c = state.characters.find((x) => x.id === state.activeCharId) || state.characters[0];
+    if (c) {
+      paintDeskAvatar($('deskThemAvatar'), c.avatar, c.name);
+      const nameEl = $('deskThemName');
+      if (nameEl && !nameEl.dataset.editing) nameEl.textContent = c.name;
+    }
+    paintDeskAvatar($('deskMeAvatar'), state.myAvatar, state.me || '我');
+
+    const since = togetherStart();
+    $('deskDaysNum').textContent = daysSince(since);
+    $('deskSince').textContent = since.split('-').join('.') + ' 起 · 我们在一起';
+    $('deskDatePick').value = since;
+
+  }
+
+  function editDeskName() {
+    const label = $('deskThemName');
+    if (!label || label.dataset.editing) return;
+    const c = state.characters.find((x) => x.id === state.activeCharId) || state.characters[0];
+    if (!c) return;
+    label.dataset.editing = '1';
+    const input = document.createElement('input');
+    input.className = 'dc-name-input';
+    input.value = c.name;
+    input.maxLength = 12;
+    label.textContent = '';
+    label.appendChild(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+    const finish = (save) => {
+      if (finished) return;
+      finished = true;
+      const next = input.value.trim().slice(0, 12);
+      if (save && next && next !== c.name) {
+        c.name = next;
+        state.them = next;
+        saveState();
+        showToast('备注已更新');
+      }
+      delete label.dataset.editing;
+      updateDesktop();
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { finish(false); }
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+
+  function showDesktop() {
+    updateDesktop();
+    $('desktop').classList.remove('hidden');
+  }
+
+  function hideDesktop() {
+    $('desktop').classList.add('hidden');
   }
 
   function showMessageList() {
@@ -1908,20 +2225,44 @@
 
     const top = document.createElement('div');
     top.className = 'emoji-top';
-    const faceTab = document.createElement('button');
-    faceTab.type = 'button';
-    faceTab.className = 'emoji-tab' + (emojiPanelMode === 'emoji' ? ' is-on' : '');
-    faceTab.textContent = '😊';
-    faceTab.setAttribute('aria-label', '表情');
-    faceTab.addEventListener('click', () => { emojiPanelMode = 'emoji'; renderEmojiPanel(); });
-    const packTab = document.createElement('button');
-    packTab.type = 'button';
-    packTab.className = 'emoji-tab' + (emojiPanelMode === 'stickers' ? ' is-on' : '');
-    packTab.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>';
-    packTab.setAttribute('aria-label', '表情包');
-    packTab.addEventListener('click', () => { emojiPanelMode = 'stickers'; renderEmojiPanel(); });
-    top.appendChild(faceTab);
-    top.appendChild(packTab);
+    const tabDefs = [
+      {
+        mode: 'search',
+        label: '搜索',
+        icon: '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>',
+      },
+      {
+        mode: 'emoji',
+        label: '表情',
+        icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2c.8 1.2 2 1.8 3.6 1.8s2.8-.6 3.6-1.8"/><circle cx="9.4" cy="9.7" r=".9" fill="currentColor" stroke="none"/><circle cx="14.6" cy="9.7" r=".9" fill="currentColor" stroke="none"/></svg>',
+      },
+      {
+        mode: 'stickers',
+        label: '表情包',
+        icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2S4.6 15.7 4.6 10.6a4.1 4.1 0 0 1 7.4-2.5 4.1 4.1 0 0 1 7.4 2.5c0 5.1-7.4 9.6-7.4 9.6z"/></svg>',
+      },
+      {
+        mode: 'deer',
+        label: '更多表情',
+        icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.4 9.4 5.2 4.6M8.4 8.2 7 4.2M15.6 9.4l3.2-4.8M15.6 8.2 17 4.2"/><path d="M8.2 10.2c0-2.2 1.6-3.8 3.8-3.8s3.8 1.6 3.8 3.8v3.2c0 3-1.7 5-3.8 5s-3.8-2-3.8-5z"/><circle cx="10.5" cy="11.6" r=".8" fill="currentColor" stroke="none"/><circle cx="13.5" cy="11.6" r=".8" fill="currentColor" stroke="none"/><path d="M10.8 15.2h2.4"/></svg>',
+      },
+    ];
+    tabDefs.forEach((def) => {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'emoji-tab' + (emojiPanelMode === def.mode ? ' is-on' : '');
+      tab.innerHTML = def.icon;
+      tab.setAttribute('aria-label', def.label);
+      tab.addEventListener('click', () => {
+        if (def.mode === 'emoji' || def.mode === 'stickers') {
+          emojiPanelMode = def.mode;
+          renderEmojiPanel();
+        } else {
+          showToast(def.mode === 'search' ? '表情搜索仅作展示' : '更多表情仅作展示');
+        }
+      });
+      top.appendChild(tab);
+    });
 
     const scroll = document.createElement('div');
     scroll.className = 'emoji-scroll';
@@ -1932,9 +2273,19 @@
       scroll.appendChild(sectionTitle('所有表情'));
       scroll.appendChild(makeEmojiGrid(EMOJIS));
     } else {
-      scroll.appendChild(sectionTitle('表情包'));
+      scroll.appendChild(sectionTitle('添加的单个表情'));
       const grid = document.createElement('div');
       grid.className = 'emoji-grid is-stickers';
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'sticker-add';
+      add.textContent = '＋';
+      add.setAttribute('aria-label', '添加表情包');
+      add.addEventListener('click', () => {
+        closePanels();
+        openStickers();
+      });
+      grid.appendChild(add);
       state.stickers.forEach((sticker) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1949,22 +2300,6 @@
         });
         grid.appendChild(btn);
       });
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'sticker-add';
-      add.textContent = '＋';
-      add.setAttribute('aria-label', '添加表情包');
-      add.addEventListener('click', () => {
-        closePanels();
-        openStickers();
-      });
-      grid.appendChild(add);
-      if (!state.stickers.length) {
-        const empty = document.createElement('div');
-        empty.className = 'emoji-empty';
-        empty.textContent = '还没有表情包，点 ＋ 添加';
-        grid.prepend(empty);
-      }
       scroll.appendChild(grid);
     }
 
@@ -2096,6 +2431,12 @@
     renderMessages();
     renderConvList();
     renderCharManage();
+    if (!$('pageFriendProfile').classList.contains('hidden')) {
+      setAvatar($('fpAvatar'), c.name, c.avatar);
+      $('fpName').textContent = c.name;
+      $('fpNick').textContent = '昵称：' + (c.nickname || c.name);
+    }
+    if (!$('pageFriendSettings').classList.contains('hidden')) $('fsName').textContent = c.name;
     closeCharProfile();
     showToast('已保存');
   }
@@ -2123,6 +2464,7 @@
   function switchTab(tab) {
     activeTab = tab;
     $('app').classList.remove('chat-open');
+    $('app').classList.remove('sub-open');
     document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
     const page = $('page' + tab.charAt(0).toUpperCase() + tab.slice(1));
     if (page) page.classList.remove('hidden');
@@ -2574,9 +2916,6 @@
   }
 
   function fillSettings() {
-    $('setTitle').value = state.title;
-    $('setThem').value = state.them;
-    $('setMe').value = state.me;
     $('myBubbleColor').value = state.myBubbleColor;
     $('themBubbleColor').value = state.themBubbleColor;
     $('myTextColor').value = state.myTextColor || textColorFor(state.myBubbleColor);
@@ -2590,6 +2929,7 @@
     $('setDelayUnit').value = s.delayUnit;
 
     renderBgPreview();
+    renderDeskBgPreview();
     paintAvatarBox($('myAvatarPreview'), '', state.myAvatar);
     renderAdvancedSettings();
     renderCardManage();
@@ -2786,17 +3126,6 @@
 
   function saveSettings() {
     readInteractionSettings();
-    const title = $('setTitle').value.trim();
-    const them = $('setThem').value.trim();
-    const me = $('setMe').value.trim();
-    if (!title) { showToast('标题不能为空'); return; }
-    if (!them || !me) { showToast('用户名不能为空'); return; }
-
-    state.title = title.slice(0, 20);
-    state.them = them.slice(0, 12);
-    state.me = me.slice(0, 12);
-    const ac = activeChar();
-    if (ac) ac.name = state.them;
     saveState();
     renderHeader();
     renderConvList();
@@ -3155,6 +3484,40 @@
     }
   }
 
+  async function changeDeskWallpaper(file) {
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file, 1600, 0.72);
+      state.deskWallpaper = dataUrl;
+      saveState();
+      applyDeskWallpaper();
+      showToast('桌面壁纸已更换');
+    } catch (e) {
+      showToast('图片读取失败');
+    }
+  }
+
+  async function changeDeskAvatar(kind, file) {
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file, 240, 0.82);
+      if (kind === 'me') {
+        state.myAvatar = dataUrl;
+      } else {
+        const c = state.characters.find((x) => x.id === state.activeCharId) || state.characters[0];
+        if (!c) return;
+        c.avatar = dataUrl;
+      }
+      saveState();
+      updateDesktop();
+      const preview = $('myAvatarPreview');
+      if (kind === 'me' && preview) paintAvatarBox(preview, '', state.myAvatar);
+      showToast('头像已更换');
+    } catch (e) {
+      showToast('图片读取失败');
+    }
+  }
+
   async function addStickerFiles(files) {
     const list = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
     if (!list.length) { showToast('请选择图片文件'); return; }
@@ -3354,6 +3717,19 @@
     });
     $('btnCheckUpdate').textContent = 'v' + currentVersion();
     $('btnCheckUpdate').addEventListener('click', checkUpdate);
+    $('btnSaveData').addEventListener('click', () => {
+      saveState();
+      showToast('数据已保存到本机');
+    });
+    $('btnExportCards').addEventListener('click', exportCards);
+    $('btnExportStickers').addEventListener('click', exportStickers);
+    $('btnExportAll').addEventListener('click', exportAll);
+    $('btnImportData').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) importDataFile(file);
+    });
     $('msgBanner').addEventListener('click', () => {
       const id = $('msgBanner').dataset.charId;
       hideMsgBanner();
@@ -3451,6 +3827,7 @@
       if (!item) return;
       $('chatMenu').classList.add('hidden');
       if (item.dataset.menu === 'profile') openCharProfile();
+      else if (item.dataset.menu === 'info') openChatInfo();
       else if (item.dataset.menu === 'call') startCall('outgoing');
     });
     document.addEventListener('click', (e) => {
@@ -3462,6 +3839,117 @@
     $('charSave').addEventListener('click', saveCharProfile);
     $('charDelete').addEventListener('click', deleteCharacter);
     $('charMask').addEventListener('click', (e) => { if (e.target === $('charMask')) closeCharProfile(); });
+
+    $('btnChatInfoBack').addEventListener('click', () => openChat(activeChar() ? activeChar().id : state.activeCharId));
+    $('btnHome').addEventListener('click', showDesktop);
+    $('deskThemName').addEventListener('click', editDeskName);
+    $('deskThemAvatarFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      changeDeskAvatar('them', file);
+    });
+    $('deskMeAvatarFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      changeDeskAvatar('me', file);
+    });
+    document.querySelectorAll('.dc-dock-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dest = btn.dataset.desk;
+        hideDesktop();
+        if (dest === 'letters') switchTab('letters');
+        else if (dest === 'cards') openCards();
+        else if (dest === 'settings') openSettings();
+        else switchTab('messages');
+      });
+    });
+    $('deskDays').addEventListener('click', () => {
+      const input = $('deskDatePick');
+      if (typeof input.showPicker === 'function') {
+        try { input.showPicker(); return; } catch (e) { /* fallback */ }
+      }
+      input.click();
+    });
+    $('deskDatePick').addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      localStorage.setItem(TOGETHER_KEY, e.target.value);
+      updateDesktop();
+    });
+    $('btnCiProfile').addEventListener('click', () => openFriendProfile(state.activeCharId, 'chatInfo'));
+    $('btnCiAdd').addEventListener('click', () => showToast('单聊暂不支持添加成员'));
+    $('btnCiSearch').addEventListener('click', () => showToast('聊天记录搜索仅作展示'));
+    $('ciMute').addEventListener('change', (e) => {
+      const c = activeChar();
+      if (!c) return;
+      c.muted = e.target.checked;
+      saveState();
+    });
+    $('ciPin').addEventListener('change', (e) => {
+      const c = activeChar();
+      if (!c) return;
+      c.pinned = e.target.checked;
+      saveState();
+      renderConvList();
+    });
+    $('ciRemind').addEventListener('change', (e) => {
+      const c = activeChar();
+      if (!c) return;
+      c.remind = e.target.checked;
+      saveState();
+    });
+    $('btnCiBg').addEventListener('click', () => switchTab('settings'));
+    $('btnCiClear').addEventListener('click', () => {
+      const c = activeChar();
+      if (!c) return;
+      if (!window.confirm('确定清空当前聊天记录？')) return;
+      cancelReplies();
+      c.messages = [];
+      state.messages = c.messages;
+      saveState();
+      renderMessages();
+      openChatInfo();
+      showToast('已清空');
+    });
+    $('btnCiReport').addEventListener('click', () => showToast('已收到反馈（模拟）'));
+
+    $('btnFriendBack').addEventListener('click', backFromFriendProfile);
+    $('btnFriendMore').addEventListener('click', openFriendSettings);
+    $('btnFpDetail').addEventListener('click', openFriendSettings);
+    $('btnFpMoments').addEventListener('click', () => switchTab('moments'));
+    $('btnFpMessage').addEventListener('click', () => { if (friendId) openChat(friendId); });
+    $('btnFpCall').addEventListener('click', () => {
+      if (!friendId) return;
+      openChat(friendId);
+      startCall('outgoing');
+    });
+
+    $('btnFriendSettingsBack').addEventListener('click', () => openFriendProfile(friendId, profileReturn));
+    $('btnFsEdit').addEventListener('click', () => {
+      const c = charById(friendId);
+      if (!c) return;
+      state.activeCharId = c.id;
+      state.messages = c.messages;
+      state.them = c.name;
+      openCharProfile(c.id);
+    });
+    $('btnFsPerm').addEventListener('click', () => showToast('朋友权限仅作展示'));
+    $('btnFsRecommend').addEventListener('click', () => showToast('已生成推荐名片（模拟）'));
+    $('btnFsDesktop').addEventListener('click', () => showToast('已添加到桌面（模拟）'));
+    $('btnFsReport').addEventListener('click', () => showToast('已收到反馈（模拟）'));
+    $('fsStar').addEventListener('change', (e) => {
+      const c = charById(friendId);
+      if (!c) return;
+      c.starred = e.target.checked;
+      saveState();
+    });
+    $('fsBlock').addEventListener('change', (e) => {
+      const c = charById(friendId);
+      if (!c) return;
+      c.blocked = e.target.checked;
+      saveState();
+      showToast(e.target.checked ? '已加入黑名单' : '已移出黑名单');
+    });
+    $('btnFsDelete').addEventListener('click', deleteFriendFromSettings);
 
     $('addCharClose').addEventListener('click', closeAddChar);
     $('addCharCancel').addEventListener('click', closeAddChar);
@@ -3502,7 +3990,6 @@
     });
 
     $('btnComposeMoment').addEventListener('click', openMomentCompose);
-    $('btnSettingsBack').addEventListener('click', () => switchTab('me'));
     document.querySelectorAll('#pageMe .me-row').forEach((row) => {
       row.addEventListener('click', () => meRowAction(row));
     });
@@ -3628,6 +4115,17 @@
       applyTheme();
       showToast('已恢复默认背景');
     });
+    $('deskBgFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      changeDeskWallpaper(file);
+    });
+    $('btnDeskBgReset').addEventListener('click', () => {
+      state.deskWallpaper = '';
+      saveState();
+      applyDeskWallpaper();
+      showToast('已恢复纯白桌面');
+    });
     $('myBubbleColor').addEventListener('input', (e) => {
       if (!validHex(e.target.value)) return;
       state.myBubbleColor = e.target.value;
@@ -3716,6 +4214,10 @@
   renderConvList();
   bindEvents();
   renderTabBadge();
+  updateDesktop();
+  setInterval(() => {
+    if (!$('desktop').classList.contains('hidden')) updateDesktop();
+  }, 30000);
   applyThemeMode();
   $('setKeepAlive').checked = !!state.settings.keepAlive;
   applyKeepAlive();

@@ -5,15 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#fbf7e8" />
 <title>字卡传讯</title>
-<link rel="stylesheet" href="styles.css?v=33" />
+<link rel="stylesheet" href="styles.css?v=66" />
 </head>
 <body>
+<!-- 桌面 -->
+<div class="desktop" id="desktop">
+  <div class="desktop-inner">
+    <header class="desk-bar">
+      <span class="desk-brand">字卡传讯</span>
+      <span class="desk-net"><span id="deskClock">09:41</span> · 4G</span>
+    </header>
+
+    <section class="dc-card">
+      <div class="dc-pair">
+        <div class="dc-person">
+          <label class="dc-avatar" id="deskThemAvatar" for="deskThemAvatarFile">阿</label>
+          <span class="dc-name" id="deskThemName">阿岚</span>
+        </div>
+        <svg class="dc-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z"/></svg>
+        <div class="dc-person">
+          <label class="dc-avatar" id="deskMeAvatar" for="deskMeAvatarFile">小</label>
+          <span class="dc-name">我</span>
+        </div>
+      </div>
+      <div class="dc-line"></div>
+      <button class="dc-days" id="deskDays" type="button">
+        <b id="deskDaysNum">1</b><span class="dc-days-unit">天</span>
+        <span class="dc-days-sub" id="deskSince">从今天起 · 我们在一起</span>
+      </button>
+      <input type="date" id="deskDatePick" class="desk-date-input" />
+      <input type="file" id="deskThemAvatarFile" class="sr-file" accept="image/*" />
+      <input type="file" id="deskMeAvatarFile" class="sr-file" accept="image/*" />
+    </section>
+
+    <nav class="dc-dock">
+      <button class="dc-dock-item" type="button" data-desk="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.2 2.2 0 0 1 6.7 4h10.6a2.2 2.2 0 0 1 2.2 2.2v6.6a2.2 2.2 0 0 1-2.2 2.2H9.5L5.6 18.6a.7.7 0 0 1-1.1-.6v-2.2a2.3 2.3 0 0 1 0-1.2V6.2Z"/></svg>
+        <span>聊天</span>
+      </button>
+      <button class="dc-dock-item" type="button" data-desk="letters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.4"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>
+        <span>信箱</span>
+      </button>
+      <button class="dc-dock-item" type="button" data-desk="cards">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5" width="15" height="14" rx="2.4"/><path d="M8 9.5h8"/><path d="M8 13.5h5"/></svg>
+        <span>字卡</span>
+      </button>
+      <button class="dc-dock-item" type="button" data-desk="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
 <div class="app" id="app">
 
   <!-- 消息列表 -->
   <section class="page" id="pageMessages">
     <header class="nav nav-plain conv-nav">
-      <div class="nav-side"></div>
+      <div class="nav-side">
+        <button class="nav-btn" id="btnHome" aria-label="桌面" title="桌面">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 12 4l7.5 6.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>
+        </button>
+      </div>
       <div class="nav-center">
         <div class="nav-name">微信</div>
       </div>
@@ -52,6 +107,7 @@
       </div>
     </header>
     <div class="chat-menu hidden" id="chatMenu">
+      <button type="button" data-menu="info">聊天信息</button>
       <button type="button" data-menu="profile">角色资料</button>
       <button type="button" data-menu="call">语音通话</button>
     </div>
@@ -359,28 +415,13 @@
 
   <!-- 设置 -->
   <section class="page hidden" id="pageSettings">
-    <header class="nav nav-plain">
-      <button class="nav-back" id="btnSettingsBack" aria-label="返回">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
-      </button>
-      <div class="nav-center">
-        <div class="nav-name">设置</div>
-        <div class="nav-sub">都保存在本机</div>
-      </div>
-      <div class="nav-side"></div>
-    </header>
     <div class="page-scroll settings-page">
-      <div class="sheet-body">
-        <label class="field"><span>网站标题</span><input type="text" id="setTitle" maxlength="20" /></label>
-        <div class="field-row">
-          <label class="field"><span>当前梦角名字</span><input type="text" id="setThem" maxlength="12" /></label>
-          <label class="field"><span>我的用户名</span><input type="text" id="setMe" maxlength="12" /></label>
-        </div>
+      <div class="sheet-body settings-list">
 
         <div class="setting-block">
           <div class="block-title">我的头像</div>
           <div class="bg-row">
-            <div class="avatar-preview" id="myAvatarPreview"></div>
+            <label class="avatar-preview" id="myAvatarPreview" for="myAvatarFile"></label>
             <div class="bg-btns">
               <label class="mini-ghost" for="myAvatarFile">更换头像</label>
             </div>
@@ -398,6 +439,19 @@
             </div>
           </div>
           <input type="file" id="bgFile" class="sr-file" accept="image/*" />
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">桌面壁纸</div>
+          <div class="bg-row">
+            <div class="bg-preview" id="deskBgPreview"></div>
+            <div class="bg-btns">
+              <label class="mini-ghost" for="deskBgFile">更换壁纸</label>
+              <button class="mini-ghost" id="btnDeskBgReset">恢复纯白</button>
+            </div>
+          </div>
+          <input type="file" id="deskBgFile" class="sr-file" accept="image/*" />
+          <p class="note">不设置时桌面为纯白背景。</p>
         </div>
 
         <div class="setting-block">
@@ -429,24 +483,6 @@
         </div>
 
         <div class="setting-block">
-          <div class="block-title">关于</div>
-          <div class="setting-row">
-            <span>检查更新</span>
-            <button class="mini-ghost" id="btnCheckUpdate" type="button">检查更新</button>
-          </div>
-          <p class="note">有新版本时会自动刷新页面。</p>
-        </div>
-
-        <div class="setting-block">
-          <div class="block-title">后台运行</div>
-          <div class="setting-row">
-            <span>后台保活</span>
-            <label class="switch"><input type="checkbox" id="setKeepAlive" /><span></span></label>
-          </div>
-          <p class="note">开启后会播放静音音频并尝试保持屏幕常亮，减少切到后台时消息暂停。</p>
-        </div>
-
-        <div class="setting-block">
           <div class="block-title">互动节奏</div>
           <div class="setting-row">
             <span>随机回复间隔</span>
@@ -465,6 +501,15 @@
         </div>
 
         <div class="setting-block">
+          <div class="block-title">后台运行</div>
+          <div class="setting-row">
+            <span>后台保活</span>
+            <label class="switch"><input type="checkbox" id="setKeepAlive" /><span></span></label>
+          </div>
+          <p class="note">开启后会播放静音音频并尝试保持屏幕常亮，减少切到后台时消息暂停。</p>
+        </div>
+
+        <div class="setting-block">
           <div class="block-title">梦角管理</div>
           <div class="char-manage-list" id="charManageList"></div>
           <button class="solid-btn wide-btn" id="btnAddCharFromSettings">＋ 添加梦角</button>
@@ -477,11 +522,137 @@
           <p class="note">在字卡库里可以新建分组、批量添加和删除字卡；回复会从全部字卡里随机抽取。</p>
         </div>
 
-        <p class="note">所有数据都保存在本机浏览器；换设备不会同步。</p>
+        <div class="setting-block">
+          <div class="block-title">数据管理</div>
+          <div class="data-grid">
+            <button class="data-btn" id="btnSaveData" type="button">保存数据</button>
+            <button class="data-btn" id="btnExportCards" type="button">保存字卡</button>
+            <button class="data-btn" id="btnExportStickers" type="button">保存表情包</button>
+            <button class="data-btn" id="btnExportAll" type="button">导出数据</button>
+            <button class="data-btn wide" id="btnImportData" type="button">导入数据</button>
+          </div>
+          <input type="file" id="importFile" class="sr-file" accept="application/json,.json" />
+          <p class="note">导出的文件会下载到本机；导入全部数据会覆盖当前数据并刷新。</p>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">关于</div>
+          <div class="setting-row">
+            <span>检查更新</span>
+            <button class="mini-ghost" id="btnCheckUpdate" type="button">检查更新</button>
+          </div>
+          <p class="note">有新版本时会自动刷新页面。</p>
+        </div>
+
+        <p class="note foot-note">所有数据都保存在本机浏览器；换设备不会同步。</p>
         <div class="sheet-actions">
           <button class="ghost-btn" id="btnClearChat">清空聊天</button>
           <button class="solid-btn" id="btnSaveSettings">保存</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 聊天信息 -->
+  <section class="page hidden" id="pageChatInfo">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnChatInfoBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center"><div class="nav-name">聊天信息</div></div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll info-page">
+      <div class="info-members">
+        <div class="info-person" id="btnCiProfile">
+          <div class="info-avatar" id="ciAvatar">阿</div>
+          <div class="info-person-name" id="ciName">阿岚</div>
+        </div>
+        <button class="info-add" id="btnCiAdd" type="button" aria-label="添加成员">＋</button>
+      </div>
+      <div class="info-group">
+        <button class="info-row" id="btnCiSearch" type="button"><span>查找聊天记录</span><i>›</i></button>
+      </div>
+      <div class="info-group">
+        <div class="info-row"><span>消息免打扰</span><label class="switch"><input type="checkbox" id="ciMute" /><span></span></label></div>
+        <div class="info-row"><span>置顶聊天</span><label class="switch"><input type="checkbox" id="ciPin" /><span></span></label></div>
+        <div class="info-row"><span>提醒</span><label class="switch"><input type="checkbox" id="ciRemind" /><span></span></label></div>
+      </div>
+      <div class="info-group">
+        <button class="info-row" id="btnCiBg" type="button"><span>设置当前聊天背景</span><i>›</i></button>
+        <button class="info-row" id="btnCiClear" type="button"><span>清空聊天记录</span><i>›</i></button>
+      </div>
+      <div class="info-group">
+        <button class="info-row" id="btnCiReport" type="button"><span>投诉</span><i>›</i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 朋友资料 -->
+  <section class="page hidden" id="pageFriendProfile">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnFriendBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center"></div>
+      <button class="nav-btn" id="btnFriendMore" aria-label="更多" title="更多">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+      </button>
+    </header>
+    <div class="page-scroll friend-page">
+      <div class="friend-top">
+        <div class="friend-avatar" id="fpAvatar">阿</div>
+        <div class="friend-info">
+          <div class="friend-name"><span id="fpName">阿岚</span><i class="friend-gender">♀</i></div>
+          <div class="friend-line" id="fpNick">昵称：阿岚</div>
+          <div class="friend-line" id="fpWxid">微信号：wxid_00000000</div>
+        </div>
+      </div>
+      <div class="friend-group">
+        <button class="friend-row" id="btnFpDetail" type="button"><span>朋友资料</span><i>›</i></button>
+        <p class="friend-desc">添加朋友的备注名、电话、标签、备忘、照片等，并设置朋友权限。</p>
+      </div>
+      <div class="friend-group">
+        <button class="friend-row" id="btnFpMoments" type="button"><span>朋友圈</span><span class="friend-thumbs" id="fpThumbs"></span><i>›</i></button>
+      </div>
+      <div class="friend-actions">
+        <button id="btnFpMessage" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/></svg>
+          发消息
+        </button>
+        <button id="btnFpCall" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h4l1.5 4-2 1.5c1 2.3 2.7 4 5 5l1.5-2 4 1.5v4c0 .8-.7 1.5-1.5 1.5C9.5 20 4 14.5 4 6c0-.8.7-1.5 1-1.5z"/></svg>
+          音视频通话
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 朋友设置 -->
+  <section class="page hidden" id="pageFriendSettings">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnFriendSettingsBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center"><div class="nav-name">朋友设置</div></div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll friend-settings">
+      <div class="info-group">
+        <button class="info-row" id="btnFsEdit" type="button"><span>设置朋友资料</span><span class="info-value" id="fsName">阿岚</span><i>›</i></button>
+        <button class="info-row" id="btnFsPerm" type="button"><span>朋友权限</span><i>›</i></button>
+      </div>
+      <div class="info-group">
+        <button class="info-row" id="btnFsRecommend" type="button"><span>把她推荐给朋友</span><i>›</i></button>
+        <button class="info-row" id="btnFsDesktop" type="button"><span>添加到桌面</span><i>›</i></button>
+      </div>
+      <div class="info-group">
+        <div class="info-row"><span>设为星标朋友</span><label class="switch"><input type="checkbox" id="fsStar" /><span></span></label></div>
+        <div class="info-row"><span>加入黑名单</span><label class="switch"><input type="checkbox" id="fsBlock" /><span></span></label></div>
+        <button class="info-row" id="btnFsReport" type="button"><span>投诉</span><i>›</i></button>
+      </div>
+      <div class="info-group">
+        <button class="info-row info-danger" id="btnFsDelete" type="button">删除</button>
       </div>
     </div>
   </section>
@@ -802,6 +973,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=33"></script>
+<script src="app.js?v=66"></script>
 </body>
 </html>
