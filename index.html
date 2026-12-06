@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=102" />
+<link rel="stylesheet" href="styles.css?v=105" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -24,16 +24,22 @@
     </header>
 
     <div class="desk-grid" id="deskGrid">
-      <section class="dc-together" id="deskTogether" data-desk-item="together">
-        <button class="dc-days" id="deskDays" type="button">
-          <span class="dc-days-square">
-            <span class="dc-days-label">和 <span id="deskTogetherName">阿岚</span> 在一起</span>
-            <span class="dc-days-num"><b id="deskDaysNum">1</b><span class="dc-days-unit">天</span></span>
-          </span>
-          <span class="dc-days-date" id="deskSince">2025.11.29</span>
+      <div class="desk-top">
+        <section class="dc-together" id="deskTogether">
+          <button class="dc-days" id="deskDays" type="button">
+            <span class="dc-days-square">
+              <span class="dc-days-label">和 <span id="deskTogetherName">阿岚</span> 在一起</span>
+              <span class="dc-days-num"><b id="deskDaysNum">1</b><span class="dc-days-unit">天</span></span>
+            </span>
+            <span class="dc-days-date" id="deskSince">2025.11.29</span>
+          </button>
+          <input type="date" id="deskDatePick" class="desk-date-input" />
+        </section>
+        <button class="dc-me" id="deskMe" type="button" aria-label="我的头像">
+          <span class="dc-me-avatar" id="deskMeAvatar">我</span>
         </button>
-        <input type="date" id="deskDatePick" class="desk-date-input" />
-      </section>
+        <input type="file" id="deskMeAvatarFile" class="sr-file" accept="image/*" />
+      </div>
       <button class="dc-dock-item" type="button" data-desk="chat" data-desk-item="chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.2 2.2 0 0 1 6.7 4h10.6a2.2 2.2 0 0 1 2.2 2.2v6.6a2.2 2.2 0 0 1-2.2 2.2H9.5L5.6 18.6a.7.7 0 0 1-1.1-.6v-2.2a2.3 2.3 0 0 1 0-1.2V6.2Z"/></svg>
         <span>聊天</span>
@@ -957,6 +963,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=102"></script>
+<script src="app.js?v=105"></script>
 </body>
 </html>

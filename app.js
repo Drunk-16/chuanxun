@@ -295,9 +295,17 @@
     return list.length ? list : ['在线'];
   }
 
+  const STATUS_ROTATE_MS = 30 * 60 * 1000;
+
   function pickStatus(c) {
     const list = c && Array.isArray(c.statuses) && c.statuses.length ? c.statuses : ['在线'];
-    return list[Math.floor(Math.random() * list.length)];
+    if (list.length === 1) return list[0];
+    let h = Math.floor(Date.now() / STATUS_ROTATE_MS) >>> 0;
+    const id = (c && c.id) || '';
+    for (let i = 0; i < id.length; i += 1) {
+      h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
+    }
+    return list[h % list.length];
   }
 
   function applyCharCss() {
@@ -1341,7 +1349,6 @@
   let deskLatestId = null;
   const TOGETHER_KEY = 'zika.togetherSince';
   const DESK_LAYOUT_KEY = 'zika.deskLayout';
-  const DESK_FREE_KEY = 'zika.deskFreePos';
 
   function ymd(date) {
     return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
@@ -1376,7 +1383,6 @@
   }
 
   let deskSuppressClick = false;
-  let deskApplyFree = null;
 
   function layoutList() {
     const grid = $('deskGrid');
@@ -1407,56 +1413,7 @@
     const grid = $('deskGrid');
     if (!grid) return;
 
-    const items = () => Array.from(grid.querySelectorAll('[data-desk-item]'));
-    const isFree = () => grid.classList.contains('is-free');
-
-    function clampPos(x, y, el) {
-      const gr = grid.getBoundingClientRect();
-      const maxX = Math.max(0, gr.width - el.offsetWidth);
-      const maxY = Math.max(0, gr.height - el.offsetHeight);
-      return {
-        x: Math.min(Math.max(0, x), maxX),
-        y: Math.min(Math.max(0, y), maxY),
-      };
-    }
-
-    function applySavedFree() {
-      const saved = readDeskPos(DESK_FREE_KEY);
-      if (!saved || typeof saved !== 'object') return false;
-      const gr = grid.getBoundingClientRect();
-      if (!gr.width || !gr.height) return false;
-      grid.classList.add('is-free');
-      items().forEach((el) => {
-        const p = saved[el.dataset.deskItem];
-        if (!p) return;
-        const c = clampPos(Number(p.x) || 0, Number(p.y) || 0, el);
-        el.style.left = c.x + 'px';
-        el.style.top = c.y + 'px';
-      });
-      return true;
-    }
-
-    function ensureFree() {
-      if (isFree()) return;
-      const gr = grid.getBoundingClientRect();
-      items().forEach((el) => {
-        const r = el.getBoundingClientRect();
-        el.style.left = (r.left - gr.left) + 'px';
-        el.style.top = (r.top - gr.top) + 'px';
-      });
-      grid.classList.add('is-free');
-    }
-
-    function saveFree() {
-      const out = {};
-      items().forEach((el) => {
-        out[el.dataset.deskItem] = { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 };
-      });
-      writeDeskPos(DESK_FREE_KEY, out);
-    }
-
-    if (!applySavedFree()) applyDeskLayout();
-    deskApplyFree = applySavedFree;
+    applyDeskLayout();
 
     let dragEl = null;
     let pointerId = null;
@@ -1482,15 +1439,15 @@
 
     function swapWith(over) {
       if (!over || over === dragEl || over.parentElement !== grid) return;
-      const aL = dragEl.style.left;
-      const aT = dragEl.style.top;
-      const bL = over.style.left;
-      const bT = over.style.top;
-      if (bL === '' || bT === '') return;
-      dragEl.style.left = bL;
-      dragEl.style.top = bT;
-      over.style.left = aL;
-      over.style.top = aT;
+      const from = Array.from(grid.children).indexOf(dragEl);
+      const to = Array.from(grid.children).indexOf(over);
+      if (from < 0 || to < 0 || from === to) return;
+      const marker = document.createComment('slot');
+      grid.insertBefore(marker, dragEl);
+      grid.insertBefore(dragEl, over);
+      grid.insertBefore(over, marker.nextSibling);
+      marker.remove();
+      saveDeskLayout();
     }
 
     function sampleSwap(x, y) {
@@ -1528,12 +1485,6 @@
       if (e && e.type !== 'blur' && e.pointerId !== pointerId) return;
       const el = dragEl;
       if (moveRaf) { cancelAnimationFrame(moveRaf); moveRaf = 0; }
-      if (e && e.type !== 'blur' && typeof e.clientX === 'number') {
-        const c = clampPos(e.clientX - grabX, e.clientY - grabY, el);
-        el.style.left = c.x + 'px';
-        el.style.top = c.y + 'px';
-      }
-      saveFree();
       clearGhost();
       el.classList.remove('dragging');
       grid.classList.remove('is-sorting');
@@ -1547,7 +1498,6 @@
     }
 
     function startDrag(el, startEvent) {
-      ensureFree();
       const rect = el.getBoundingClientRect();
       grabX = startEvent.clientX - rect.left;
       grabY = startEvent.clientY - rect.top;
@@ -1594,15 +1544,6 @@
       });
     });
 
-    window.addEventListener('resize', () => {
-      if (!isFree() || dragEl) return;
-      items().forEach((el) => {
-        const c = clampPos(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0, el);
-        el.style.left = c.x + 'px';
-        el.style.top = c.y + 'px';
-      });
-    });
-
     grid.addEventListener('click', (e) => {
       if (!deskSuppressClick) return;
       e.stopPropagation();
@@ -1624,6 +1565,9 @@
     $('deskSince').textContent = since.split('-').join('.');
     $('deskDatePick').value = since;
 
+    const meAvatarEl = $('deskMeAvatar');
+    if (meAvatarEl) applyAvatar(meAvatarEl, state.myAvatar, '我');
+
     renderTabBadge();
   }
 
@@ -1631,7 +1575,6 @@
     activeTab = 'desktop';
     updateDesktop();
     $('desktop').classList.remove('hidden');
-    if (deskApplyFree) deskApplyFree();
   }
 
   function hideDesktop() {
@@ -3887,13 +3830,7 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           let out = '';
-          // 最高质量时使用 PNG 无损格式，避免头像模糊
-          if (q >= 1.0) {
-            try { out = canvas.toDataURL('image/png'); } catch (e) { out = ''; }
-          }
-          if (!out) {
-            try { out = canvas.toDataURL('image/webp', q); } catch (e) { out = ''; }
-          }
+          try { out = canvas.toDataURL('image/webp', q); } catch (e) { out = ''; }
           if (!out || !out.startsWith('data:image/webp')) {
             try { out = canvas.toDataURL('image/jpeg', q); } catch (e) { out = ''; }
           }
@@ -4430,6 +4367,22 @@
       } catch (err) { showToast('头像处理失败'); }
     });
 
+    $('deskMe').addEventListener('click', () => $('deskMeAvatarFile').click());
+    $('deskMeAvatarFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        state.myAvatar = await compressPhoto(file, 480);
+        saveState();
+        applyAvatar($('deskMeAvatar'), state.myAvatar, '我');
+        paintAvatarBox($('myAvatarPreview'), '', state.myAvatar);
+        if (activeTab === 'chat') renderMessages();
+        if (activeTab === 'moments') renderMoments();
+        showToast('头像已更新');
+      } catch (err) { showToast('头像处理失败'); }
+    });
+
     $('btnComposeMoment').addEventListener('click', openMomentCompose);
     document.querySelectorAll('#pageMe .me-row').forEach((row) => {
       row.addEventListener('click', () => meRowAction(row));
@@ -4690,5 +4643,15 @@
   setInterval(proactiveTick, 5000);
   setInterval(callTick, 5000);
   setInterval(momentTick, 30000);
+  setInterval(() => {
+    if (activeTab !== 'chat') return;
+    const c = charById(state.activeCharId);
+    if (!c) return;
+    const next = pickStatus(c);
+    if (next !== chatStatus) {
+      chatStatus = next;
+      statusEl.textContent = next;
+    }
+  }, 60000);
   saveState();
 })();
