@@ -2431,7 +2431,17 @@ body.kb-open .app {
 .emoji-grid .sticker-thumb img { object-fit: contain; border-radius: 0; }
 .emoji-panel .sticker-thumb,
 .emoji-panel .sticker-thumb img,
-.emoji-panel .sticker-add { border: 0; outline: 0; }
+.emoji-panel .sticker-add {
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.emoji-panel .sticker-thumb img.has-white-bg {
+  mix-blend-mode: multiply;
+  transform: scale(1.03);
+}
+[data-theme="dark"] .emoji-panel .sticker-thumb img.has-white-bg { mix-blend-mode: normal; }
 .emoji-grid .sticker-add {
   background: transparent;
   border: 0;

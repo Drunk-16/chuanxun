@@ -2398,6 +2398,28 @@
     return el;
   }
 
+  function markWhiteStickerBg(img) {
+    const detect = () => {
+      try {
+        const size = 24;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, size, size);
+        const data = ctx.getImageData(0, 0, size, size).data;
+        const corners = [0, (size - 1) * 4, (size - 1) * size * 4, ((size - 1) * size + size - 1) * 4];
+        let white = 0;
+        corners.forEach((i) => {
+          if (data[i + 3] > 200 && data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235) white += 1;
+        });
+        if (white >= 3) img.classList.add('has-white-bg');
+      } catch (err) { /* ignore */ }
+    };
+    if (img.complete && img.naturalWidth) detect();
+    else img.addEventListener('load', detect, { once: true });
+  }
+
   function renderEmojiPanel() {
     emojiRow.textContent = '';
 
@@ -2443,6 +2465,7 @@
       const img = document.createElement('img');
       img.src = sticker.dataUrl;
       img.alt = sticker.name || '表情';
+      markWhiteStickerBg(img);
       btn.appendChild(img);
       btn.addEventListener('click', () => {
         pushSticker('me', sticker);
