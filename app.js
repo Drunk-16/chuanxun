@@ -2511,7 +2511,7 @@
   }
 
   function compressPhoto(file, max) {
-    return compressImage(file, max || 240, 0.82);
+    return compressImage(file, max || 480, 0.92);
   }
 
   function openAddChar() {
