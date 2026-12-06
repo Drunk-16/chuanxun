@@ -159,7 +159,6 @@
       myAvatar: '',
       background: '',
       deskWallpaper: '',
-      momentsCover: '',
       meId: 'wxid_' + Math.random().toString(36).slice(2, 10),
       meStatus: '',
       walletBalance: 888.88,
@@ -430,7 +429,6 @@
         myAvatar: typeof saved.myAvatar === 'string' && saved.myAvatar.startsWith('data:image/') ? saved.myAvatar : '',
         background: typeof saved.background === 'string' && saved.background.startsWith('data:image/') ? saved.background : '',
         deskWallpaper: typeof saved.deskWallpaper === 'string' && saved.deskWallpaper.startsWith('data:image/') ? saved.deskWallpaper : '',
-        momentsCover: typeof saved.momentsCover === 'string' && saved.momentsCover.startsWith('data:image/') ? saved.momentsCover : '',
         meId: typeof saved.meId === 'string' && saved.meId ? saved.meId : 'wxid_' + Math.random().toString(36).slice(2, 10),
         meStatus: textOr(saved.meStatus, '', 20),
         walletBalance: typeof saved.walletBalance === 'number' && isFinite(saved.walletBalance) ? Math.max(0, saved.walletBalance) : 888.88,
@@ -2403,19 +2401,6 @@
     renderEmojiPanel();
   }
 
-  function deleteLastChar() {
-    if (!inputEl.value) return;
-    inputEl.value = Array.from(inputEl.value).slice(0, -1).join('');
-    updateSendBtn();
-  }
-
-  function sectionTitle(text) {
-    const el = document.createElement('div');
-    el.className = 'emoji-section-title';
-    el.textContent = text;
-    return el;
-  }
-
   const stickerCleanCache = new Map();
 
   function cleanStickerBg(dataUrl, cb) {
@@ -2576,7 +2561,6 @@
     const scroll = document.createElement('div');
     scroll.className = 'emoji-scroll';
 
-    scroll.appendChild(sectionTitle('添加的单个表情'));
     const grid = document.createElement('div');
     grid.className = 'emoji-grid is-stickers';
     const add = document.createElement('button');
@@ -2606,29 +2590,8 @@
     });
     scroll.appendChild(grid);
 
-    const bottom = document.createElement('div');
-    bottom.className = 'emoji-bottom';
-    const back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'emoji-back';
-    back.setAttribute('aria-label', '删除');
-    back.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h10.5A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5H9L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>';
-    back.addEventListener('click', deleteLastChar);
-    const send = document.createElement('button');
-    send.type = 'button';
-    send.className = 'emoji-send';
-    send.id = 'emojiSendBtn';
-    send.textContent = '发送';
-    send.addEventListener('click', () => {
-      if (inputEl.value.trim()) sendMessage();
-      closePanels();
-    });
-    bottom.appendChild(back);
-    bottom.appendChild(send);
-
     emojiRow.appendChild(top);
     emojiRow.appendChild(scroll);
-    emojiRow.appendChild(bottom);
     updateSendBtn();
   }
 
@@ -2759,6 +2722,7 @@
     else if (tab === 'me') renderMe();
     else if (tab === 'wallet') renderWallet();
     else if (tab === 'settings') fillSettings();
+    else if (tab === 'appearance') fillSettings();
     else if (tab === 'moments') renderMoments();
     else if (tab === 'letters') renderLetters();
     renderTabBadge();
@@ -2781,28 +2745,6 @@
   function renderMoments() {
     const body = $('momentsBody');
     body.textContent = '';
-
-    const cover = document.createElement('div');
-    cover.className = 'moments-cover';
-    if (state.momentsCover) cover.style.backgroundImage = 'url("' + state.momentsCover + '")';
-    cover.addEventListener('click', () => $('momentsCoverFile').click());
-
-    const name = document.createElement('div');
-    name.className = 'cover-name';
-    name.textContent = state.me;
-
-    const coverAvatar = document.createElement('div');
-    coverAvatar.className = 'cover-avatar';
-    setAvatar(coverAvatar, state.me, state.myAvatar);
-
-    const hint = document.createElement('div');
-    hint.className = 'cover-hint';
-    hint.textContent = '点击更换封面';
-
-    cover.appendChild(name);
-    cover.appendChild(coverAvatar);
-    cover.appendChild(hint);
-    body.appendChild(cover);
 
     if (!state.moments.length) {
       const empty = document.createElement('div');
@@ -3991,8 +3933,6 @@
     const has = !!inputEl.value.trim();
     $('btnSend').classList.toggle('hidden', !has || !emojiRow.classList.contains('hidden'));
     $('btnPlus').classList.toggle('hidden', has);
-    const emojiSend = $('emojiSendBtn');
-    if (emojiSend) emojiSend.classList.toggle('is-on', has);
   }
 
   // ---------- events ----------
@@ -4205,9 +4145,13 @@
         if (dest === 'letters') switchTab('letters');
         else if (dest === 'cards') openCards();
         else if (dest === 'settings') openSettings();
+        else if (dest === 'data') switchTab('data');
+        else if (dest === 'appearance') switchTab('appearance');
         else switchTab('messages');
       });
     });
+    $('btnDataBack').addEventListener('click', showDesktop);
+    $('btnAppearanceBack').addEventListener('click', showDesktop);
     $('deskDays').addEventListener('click', () => {
       const input = $('deskDatePick');
       if (typeof input.showPicker === 'function') {
@@ -4392,20 +4336,6 @@
     });
     document.querySelectorAll('.wallet-rows .me-row').forEach((row) => {
       row.addEventListener('click', () => showToast('该功能仅作展示'));
-    });
-    $('momentsCoverFile').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      try {
-        const dataUrl = await compressImage(file, 1400, 0.72);
-        state.momentsCover = dataUrl;
-        saveState();
-        renderMoments();
-        showToast('封面已更换');
-      } catch (err) {
-        showToast('图片读取失败');
-      }
     });
     $('momentClose').addEventListener('click', closeMomentCompose);
     $('momentCancel').addEventListener('click', closeMomentCompose);

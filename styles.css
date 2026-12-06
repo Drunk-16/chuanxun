@@ -1963,9 +1963,9 @@ body.kb-open .app {
 .msg-menu button + button { border-left: 1px solid rgba(255, 255, 255, .14); }
 .msg-menu button:active { background: rgba(255, 255, 255, .12); }
 
-/* WeChat-style moments cover */
+/* WeChat-style moments */
 #pageMoments .page-scroll { background: #fff; }
-#pageMoments .nav-center { visibility: hidden; }
+#pageMoments .nav-center { visibility: visible; }
 .moments-cover {
   position: relative;
   display: block;

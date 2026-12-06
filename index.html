@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=106" />
+<link rel="stylesheet" href="styles.css?v=110" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -56,6 +56,14 @@
       <button class="dc-dock-item" type="button" data-desk="settings" data-desk-item="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg>
         <span>设置</span>
+      </button>
+      <button class="dc-dock-item" type="button" data-desk="data" data-desk-item="data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+        <span>数据</span>
+      </button>
+      <button class="dc-dock-item" type="button" data-desk="appearance" data-desk-item="appearance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8h1.6a3.8 3.8 0 0 0 3.8-3.8c0-4-3.6-7.2-8-7.2Z"/><circle cx="7.6" cy="11.2" r="1" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r="1" fill="currentColor" stroke="none"/></svg>
+        <span>外观</span>
       </button>
     </div>
   </div>
@@ -175,12 +183,11 @@
       <button class="nav-back" id="btnMomentsBack" aria-label="返回">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
       </button>
-      <div class="nav-center"></div>
+      <div class="nav-center"><div class="nav-name">朋友圈</div></div>
       <button class="nav-btn" id="btnComposeMoment" aria-label="发朋友圈" title="发朋友圈">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.2L8.3 6h7.4l1.6 2.5h3.2v10.5h-17z"/><circle cx="12" cy="13.4" r="3.5"/></svg>
       </button>
     </header>
-    <input type="file" id="momentsCoverFile" class="sr-file" accept="image/*" />
     <div class="page-scroll" id="momentsBody"></div>
   </section>
 
@@ -408,60 +415,6 @@
           <button class="solid-btn wide-btn" id="btnAddCharFromSettings">＋ 添加梦角</button>
         </div>
 
-        <div class="settings-group-title">外观</div>
-        <div class="setting-block">
-          <div class="block-title">聊天背景</div>
-          <div class="bg-row">
-            <div class="bg-preview" id="bgPreview"></div>
-            <div class="bg-btns">
-              <label class="mini-ghost" for="bgFile">更换图片</label>
-              <button class="mini-ghost" id="btnBgReset">恢复默认</button>
-            </div>
-          </div>
-          <input type="file" id="bgFile" class="sr-file" accept="image/*" />
-        </div>
-
-        <div class="setting-block">
-          <div class="block-title">桌面壁纸</div>
-          <div class="bg-row">
-            <div class="bg-preview" id="deskBgPreview"></div>
-            <div class="bg-btns">
-              <label class="mini-ghost" for="deskBgFile">更换壁纸</label>
-              <button class="mini-ghost" id="btnDeskBgReset">恢复纯白</button>
-            </div>
-          </div>
-          <input type="file" id="deskBgFile" class="sr-file" accept="image/*" />
-          <p class="note">不设置时桌面为纯白背景。</p>
-        </div>
-
-        <div class="setting-block">
-          <div class="block-title">气泡颜色</div>
-          <div class="color-row">
-            <span>我的气泡</span>
-            <input type="color" id="myBubbleColor" value="#0099ff" />
-          </div>
-          <div class="color-row">
-            <span>对方气泡</span>
-            <input type="color" id="themBubbleColor" value="#ffffff" />
-          </div>
-          <div class="color-row">
-            <span>我的文字</span>
-            <input type="color" id="myTextColor" value="#ffffff" />
-          </div>
-          <div class="color-row">
-            <span>对方文字</span>
-            <input type="color" id="themTextColor" value="#222222" />
-          </div>
-        </div>
-
-        <div class="setting-block">
-          <div class="block-title">主题</div>
-          <div class="setting-row">
-            <span>深色模式</span>
-            <label class="switch"><input type="checkbox" id="setDarkMode" /><span></span></label>
-          </div>
-        </div>
-
         <div class="settings-group-title">通知与后台</div>
         <div class="setting-block">
           <div class="block-title">消息推送</div>
@@ -494,9 +447,28 @@
           <p class="note">在字卡库里可以新建分组、批量添加和删除字卡；回复会从全部字卡里随机抽取。</p>
         </div>
 
-        <div class="settings-group-title">数据与关于</div>
+        <p class="note foot-note">所有数据都保存在本机浏览器；换设备不会同步。</p>
+        <div class="sheet-actions">
+          <button class="ghost-btn" id="btnClearChat">清空聊天</button>
+          <button class="solid-btn" id="btnSaveSettings">保存</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 数据 -->
+  <section class="page hidden" id="pageData">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnDataBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center"><div class="nav-name">数据</div></div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll settings-page">
+      <div class="sheet-body settings-list">
+        <div class="settings-group-title">数据管理</div>
         <div class="setting-block">
-          <div class="block-title">数据管理</div>
           <div class="data-grid">
             <button class="data-btn" id="btnSaveData" type="button">保存数据</button>
             <button class="data-btn" id="btnExportCards" type="button">保存字卡</button>
@@ -508,8 +480,8 @@
           <p class="note">导出的文件会下载到本机；导入全部数据会覆盖当前数据并刷新。</p>
         </div>
 
+        <div class="settings-group-title">关于</div>
         <div class="setting-block">
-          <div class="block-title">关于</div>
           <div class="setting-row">
             <span>检查更新</span>
             <button class="mini-ghost" id="btnCheckUpdate" type="button">检查更新</button>
@@ -518,9 +490,72 @@
         </div>
 
         <p class="note foot-note">所有数据都保存在本机浏览器；换设备不会同步。</p>
-        <div class="sheet-actions">
-          <button class="ghost-btn" id="btnClearChat">清空聊天</button>
-          <button class="solid-btn" id="btnSaveSettings">保存</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 外观 -->
+  <section class="page hidden" id="pageAppearance">
+    <header class="nav nav-plain">
+      <button class="nav-back" id="btnAppearanceBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>
+      </button>
+      <div class="nav-center"><div class="nav-name">外观</div></div>
+      <div class="nav-side"></div>
+    </header>
+    <div class="page-scroll settings-page">
+      <div class="sheet-body settings-list">
+        <div class="settings-group-title">聊天背景</div>
+        <div class="setting-block">
+          <div class="bg-row">
+            <div class="bg-preview" id="bgPreview"></div>
+            <div class="bg-btns">
+              <label class="mini-ghost" for="bgFile">更换图片</label>
+              <button class="mini-ghost" id="btnBgReset">恢复默认</button>
+            </div>
+          </div>
+          <input type="file" id="bgFile" class="sr-file" accept="image/*" />
+        </div>
+
+        <div class="settings-group-title">桌面壁纸</div>
+        <div class="setting-block">
+          <div class="bg-row">
+            <div class="bg-preview" id="deskBgPreview"></div>
+            <div class="bg-btns">
+              <label class="mini-ghost" for="deskBgFile">更换壁纸</label>
+              <button class="mini-ghost" id="btnDeskBgReset">恢复纯白</button>
+            </div>
+          </div>
+          <input type="file" id="deskBgFile" class="sr-file" accept="image/*" />
+          <p class="note">不设置时桌面为纯白背景。</p>
+        </div>
+
+        <div class="settings-group-title">气泡颜色</div>
+        <div class="setting-block">
+          <div class="color-row">
+            <span>我的气泡</span>
+            <input type="color" id="myBubbleColor" value="#0099ff" />
+          </div>
+          <div class="color-row">
+            <span>对方气泡</span>
+            <input type="color" id="themBubbleColor" value="#ffffff" />
+          </div>
+          <div class="color-row">
+            <span>我的文字</span>
+            <input type="color" id="myTextColor" value="#ffffff" />
+          </div>
+          <div class="color-row">
+            <span>对方文字</span>
+            <input type="color" id="themTextColor" value="#222222" />
+          </div>
+        </div>
+
+        <div class="settings-group-title">主题</div>
+        <div class="setting-block">
+          <div class="setting-row">
+            <span>深色模式</span>
+            <label class="switch"><input type="checkbox" id="setDarkMode" /><span></span></label>
+          </div>
         </div>
       </div>
     </div>
@@ -963,6 +998,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=106"></script>
+<script src="app.js?v=110"></script>
 </body>
 </html>
