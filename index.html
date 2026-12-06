@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=86" />
+<link rel="stylesheet" href="styles.css?v=89" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -23,26 +23,15 @@
       <span class="desk-net"><span id="deskClock">09:41</span> · 4G</span>
     </header>
 
-    <section class="dc-card">
-      <div class="dc-pair">
-        <div class="dc-person">
-          <label class="dc-avatar" id="deskThemAvatar" for="deskThemAvatarFile">阿</label>
-          <span class="dc-name" id="deskThemName">阿岚</span>
-        </div>
-        <svg class="dc-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z"/></svg>
-        <div class="dc-person">
-          <label class="dc-avatar" id="deskMeAvatar" for="deskMeAvatarFile">小</label>
-          <span class="dc-name">我</span>
-        </div>
-      </div>
-      <div class="dc-line"></div>
+    <section class="dc-together" id="deskTogether">
       <button class="dc-days" id="deskDays" type="button">
-        <b id="deskDaysNum">1</b><span class="dc-days-unit">天</span>
-        <span class="dc-days-sub" id="deskSince">从今天起 · 我们在一起</span>
+        <span class="dc-days-square">
+          <span class="dc-days-label">和 <span id="deskTogetherName">阿岚</span> 在一起</span>
+          <span class="dc-days-num"><b id="deskDaysNum">1</b><span class="dc-days-unit">天</span></span>
+        </span>
+        <span class="dc-days-date" id="deskSince">2025.11.29</span>
       </button>
       <input type="date" id="deskDatePick" class="desk-date-input" />
-      <input type="file" id="deskThemAvatarFile" class="sr-file" accept="image/*" />
-      <input type="file" id="deskMeAvatarFile" class="sr-file" accept="image/*" />
     </section>
 
     <nav class="dc-dock">
@@ -983,6 +972,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=87"></script>
+<script src="app.js?v=90"></script>
 </body>
 </html>

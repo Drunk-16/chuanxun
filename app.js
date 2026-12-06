@@ -1337,11 +1337,7 @@
 
   let deskLatestId = null;
   const TOGETHER_KEY = 'zika.togetherSince';
-
-  function paintDeskAvatar(el, avatar, name) {
-    if (!el) return;
-    applyAvatar(el, avatar, (name || '?').slice(0, 1));
-  }
+  const TOGETHER_POS_KEY = 'zika.togetherPos';
 
   function ymd(date) {
     return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
@@ -1367,67 +1363,122 @@
     return Math.max(1, Math.round((t - s) / 86400000) + 1);
   }
 
+  function applyTogetherPos() {
+    const el = $('deskTogether');
+    if (!el) return;
+    let pos = null;
+    try { pos = JSON.parse(localStorage.getItem(TOGETHER_POS_KEY) || 'null'); } catch (e) { pos = null; }
+    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
+    const parent = el.parentElement;
+    const maxLeft = Math.max(0, parent.clientWidth - el.offsetWidth);
+    const maxTop = Math.max(0, parent.clientHeight - el.offsetHeight);
+    const left = Math.min(Math.max(0, pos.x * parent.clientWidth), maxLeft);
+    const top = Math.min(Math.max(0, pos.y * parent.clientHeight), maxTop);
+    el.classList.add('is-moved');
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+  }
+
+  let deskDragSuppressClick = false;
+
+  function setupDeskDrag() {
+    const el = $('deskTogether');
+    if (!el) return;
+    const parent = el.parentElement;
+    let pressTimer = null;
+    let drag = null;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const rect = el.getBoundingClientRect();
+      const pr = parent.getBoundingClientRect();
+      drag = {
+        pointerId: e.pointerId,
+        x0: e.clientX,
+        y0: e.clientY,
+        left: rect.left - pr.left,
+        top: rect.top - pr.top,
+        started: false,
+      };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        if (!drag) return;
+        drag.started = true;
+        el.classList.add('is-moved', 'dragging');
+        el.style.left = drag.left + 'px';
+        el.style.top = drag.top + 'px';
+        try { el.setPointerCapture(drag.pointerId); } catch (err) { /* ignore */ }
+        if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+      }, 360);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const dx = e.clientX - drag.x0;
+      const dy = e.clientY - drag.y0;
+      if (!drag.started) {
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+          drag = null;
+        }
+        return;
+      }
+      e.preventDefault();
+      const maxLeft = Math.max(0, parent.clientWidth - el.offsetWidth);
+      const maxTop = Math.max(0, parent.clientHeight - el.offsetHeight);
+      el.style.left = Math.min(Math.max(0, drag.left + dx), maxLeft) + 'px';
+      el.style.top = Math.min(Math.max(0, drag.top + dy), maxTop) + 'px';
+    });
+
+    const finish = () => {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+      if (drag && drag.started) {
+        deskDragSuppressClick = true;
+        setTimeout(() => { deskDragSuppressClick = false; }, 350);
+        const pos = {
+          x: el.offsetLeft / Math.max(1, parent.clientWidth),
+          y: el.offsetTop / Math.max(1, parent.clientHeight),
+        };
+        try { localStorage.setItem(TOGETHER_POS_KEY, JSON.stringify(pos)); } catch (err) { /* ignore */ }
+        el.classList.remove('dragging');
+      }
+      drag = null;
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+
+    el.addEventListener('click', (e) => {
+      if (!deskDragSuppressClick) return;
+      e.stopPropagation();
+      e.preventDefault();
+      deskDragSuppressClick = false;
+    }, true);
+  }
+
   function updateDesktop() {
     applyDeskWallpaper();
     const now = new Date();
     $('deskClock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
 
     const c = state.characters.find((x) => x.id === state.activeCharId) || state.characters[0];
-    if (c) {
-      paintDeskAvatar($('deskThemAvatar'), c.avatar, c.name);
-      const nameEl = $('deskThemName');
-      if (nameEl && !nameEl.dataset.editing) nameEl.textContent = c.name;
-    }
-    paintDeskAvatar($('deskMeAvatar'), state.myAvatar, state.me || '我');
+    $('deskTogetherName').textContent = c ? c.name : state.them;
 
     const since = togetherStart();
     $('deskDaysNum').textContent = daysSince(since);
-    $('deskSince').textContent = since.split('-').join('.') + ' 起 · 我们在一起';
+    $('deskSince').textContent = since.split('-').join('.');
     $('deskDatePick').value = since;
 
+    applyTogetherPos();
     renderTabBadge();
-  }
-
-  function editDeskName() {
-    const label = $('deskThemName');
-    if (!label || label.dataset.editing) return;
-    const c = state.characters.find((x) => x.id === state.activeCharId) || state.characters[0];
-    if (!c) return;
-    label.dataset.editing = '1';
-    const input = document.createElement('input');
-    input.className = 'dc-name-input';
-    input.value = c.name;
-    input.maxLength = 12;
-    label.textContent = '';
-    label.appendChild(input);
-    input.focus();
-    input.select();
-
-    let finished = false;
-    const finish = (save) => {
-      if (finished) return;
-      finished = true;
-      const next = input.value.trim().slice(0, 12);
-      if (save && next && next !== c.name) {
-        c.name = next;
-        state.them = next;
-        saveState();
-        showToast('备注已更新');
-      }
-      delete label.dataset.editing;
-      updateDesktop();
-    };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-      else if (e.key === 'Escape') { finish(false); }
-    });
-    input.addEventListener('blur', () => finish(true));
   }
 
   function showDesktop() {
     activeTab = 'desktop';
     updateDesktop();
     $('desktop').classList.remove('hidden');
+    applyTogetherPos();
   }
 
   function hideDesktop() {
@@ -3579,27 +3630,6 @@
     }
   }
 
-  async function changeDeskAvatar(kind, file) {
-    if (!file) return;
-    try {
-      const dataUrl = await compressImage(file, 240, 0.82);
-      if (kind === 'me') {
-        state.myAvatar = dataUrl;
-      } else {
-        const c = state.characters.find((x) => x.id === state.activeCharId) || state.characters[0];
-        if (!c) return;
-        c.avatar = dataUrl;
-      }
-      saveState();
-      updateDesktop();
-      const preview = $('myAvatarPreview');
-      if (kind === 'me' && preview) paintAvatarBox(preview, '', state.myAvatar);
-      showToast('头像已更换');
-    } catch (e) {
-      showToast('图片读取失败');
-    }
-  }
-
   async function addStickerFiles(files) {
     const list = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
     if (!list.length) { showToast('请选择图片文件'); return; }
@@ -3960,17 +3990,6 @@
 
     $('btnChatInfoBack').addEventListener('click', () => openChat(activeChar() ? activeChar().id : state.activeCharId));
     $('btnHome').addEventListener('click', showDesktop);
-    $('deskThemName').addEventListener('click', editDeskName);
-    $('deskThemAvatarFile').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
-      changeDeskAvatar('them', file);
-    });
-    $('deskMeAvatarFile').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
-      changeDeskAvatar('me', file);
-    });
     document.querySelectorAll('.dc-dock-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         const dest = btn.dataset.desk;
@@ -3988,6 +4007,8 @@
       }
       input.click();
     });
+    setupDeskDrag();
+    window.addEventListener('resize', applyTogetherPos);
     $('deskDatePick').addEventListener('change', (e) => {
       if (!e.target.value) return;
       localStorage.setItem(TOGETHER_KEY, e.target.value);
