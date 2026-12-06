@@ -3427,12 +3427,12 @@ body.kb-open .app {
 
 /* 聊天间距：对齐参考图 */
 .messages { padding: 10px 8px 12px; }
-.msg { gap: 12px; margin-top: 14px; max-width: 96%; }
+.msg { gap: 12px; margin-top: 14px; max-width: 84%; }
 .bubble-wrap .bubble,
 .bubble {
-  max-width: 86vw;
-  padding: 2px 16px;
+  max-width: 75vw;
+  padding: 1px 12px;
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.15;
   border-radius: 6px;
 }
