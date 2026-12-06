@@ -794,6 +794,7 @@
     const m = c.messages[c.messages.length - 1];
     if (!m) return '还没有消息';
     if (m.kind === 'sticker') return '[表情]';
+    if (m.kind === 'image') return '[图片]';
     if (m.kind === 'call') return '[' + m.text + ']';
     if (m.kind === 'question') return '[问问你]';
     return m.text;
@@ -816,6 +817,7 @@
     }
     if (kind === 'transfer') return '[转账] ¥' + (Number(msg.amount) || 0).toFixed(2);
     if (kind === 'redpacket') return '[红包] ' + (msg.greeting || '恭喜发财，大吉大利');
+    if (kind === 'image') return '[图片]';
     return msg.text || '';
   }
 
@@ -860,6 +862,7 @@
   function bannerPreview(msg) {
     const kind = msg.kind || 'text';
     if (kind === 'sticker') return '[表情]';
+    if (kind === 'image') return '[图片]';
     if (kind === 'transfer') return '[转账] ¥' + (Number(msg.amount) || 0).toFixed(2);
     if (kind === 'redpacket') return '[红包] ' + (msg.greeting || '恭喜发财，大吉大利');
     return msg.text || '';
@@ -1518,6 +1521,15 @@
       return row;
     }
 
+    if (msg.kind === 'image') {
+      const img = document.createElement('img');
+      img.className = 'chat-image';
+      img.src = msg.image;
+      img.alt = '图片';
+      row.appendChild(img);
+      return row;
+    }
+
     if (msg.kind === 'question') {
       row.appendChild(buildQuestionBubble(msg));
       return row;
@@ -1682,7 +1694,7 @@
       if (!viewing) {
         owner.unread = Math.min(999, (owner.unread || 0) + 1);
         const kind = msg.kind || 'text';
-        if (['text', 'sticker', 'transfer', 'redpacket'].includes(kind)) showMsgBanner(owner, msg);
+        if (['text', 'sticker', 'image', 'transfer', 'redpacket'].includes(kind)) showMsgBanner(owner, msg);
         notifyBackground(owner, msg);
       }
     }
@@ -1698,9 +1710,10 @@
     if (!state.settings.pushEnabled || !document.hidden) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const kind = msg.kind || 'text';
-    if (!['text', 'sticker', 'transfer', 'redpacket'].includes(kind)) return;
+    if (!['text', 'sticker', 'image', 'transfer', 'redpacket'].includes(kind)) return;
     let body = msg.text || '';
     if (kind === 'sticker') body = '[表情]';
+    else if (kind === 'image') body = '[图片]';
     else if (kind === 'transfer') body = '[转账]';
     else if (kind === 'redpacket') body = '[红包]';
     try {
@@ -1733,6 +1746,16 @@
     return pushMsg(msg);
   }
 
+  async function sendChatImage(file) {
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file, 1080, 0.72);
+      pushMsg({ id: uid('m'), role: 'me', kind: 'image', image: dataUrl, text: '', ts: Date.now() });
+    } catch (e) {
+      showToast('图片读取失败');
+    }
+  }
+
   // ---------- typing ----------
   function showTyping() {
     if (typingEl) return;
@@ -1754,16 +1777,14 @@
     row.appendChild(bubble);
     typingEl = row;
     messagesEl.appendChild(row);
-    statusEl.textContent = '对方正在输入…';
-    statusEl.classList.add('typing');
+    $('themName').textContent = '正在输入中…';
     scrollToBottom();
   }
 
   function hideTyping() {
     if (typingEl && typingEl.parentNode) typingEl.remove();
     typingEl = null;
-    statusEl.textContent = chatStatus;
-    statusEl.classList.remove('typing');
+    $('themName').textContent = state.them;
   }
 
   // ---------- reply engine ----------
@@ -2050,6 +2071,8 @@
     $('callName').textContent = state.them;
     $('miniCall').classList.add('hidden');
     $('callScreen').classList.remove('hidden');
+    $('callTimer').classList.add('hidden');
+    $('btnCallMin').classList.add('hidden');
     $('callRinging').classList.remove('hidden');
     $('callOngoing').classList.add('hidden');
     $('acceptAction').classList.toggle('hidden', direction === 'outgoing');
@@ -2084,13 +2107,16 @@
 
     $('callRinging').classList.add('hidden');
     $('callOngoing').classList.remove('hidden');
-    $('callStatus').textContent = '通话中 00:00';
+    $('btnCallMin').classList.remove('hidden');
+    $('callTimer').classList.remove('hidden');
+    $('callTimer').textContent = '00:00';
+    $('callStatus').textContent = '通话已接通';
 
     clearInterval(callTimer);
     callTimer = setInterval(() => {
       const seconds = Math.floor((Date.now() - callStartedAt) / 1000);
       const text = fmtDuration(seconds);
-      $('callStatus').textContent = '通话中 ' + text;
+      $('callTimer').textContent = text;
       $('miniTime').textContent = text;
     }, 1000);
 
@@ -2138,6 +2164,7 @@
     lastCallAt = Date.now();
     $('callScreen').classList.add('hidden');
     $('miniCall').classList.add('hidden');
+    $('callTimer').classList.add('hidden');
 
     let text;
     if (reason === 'missed') text = '未接来电';
@@ -3741,7 +3768,13 @@
 
     $('btnPlus').addEventListener('click', togglePlus);
     $('btnEmoji').addEventListener('click', toggleEmoji);
-    $('btnVoice').addEventListener('click', () => showToast('语音功能暂未开放'));
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!(t instanceof Element) || !t.isConnected) return;
+      if (t.closest('#btnEmoji, #btnPlus, #emojiRow, #plusPanel')) return;
+      if (emojiRow.classList.contains('hidden') && plusPanel.classList.contains('hidden')) return;
+      closePanels();
+    });
     $('btnBack').addEventListener('click', showMessageList);    $('convSearch').addEventListener('input', renderConvList);
     $('btnAddChar').addEventListener('click', openAddChar);
     $('btnConvSearch').addEventListener('click', () => {
@@ -3880,10 +3913,16 @@
       else if (action === 'cards') openCards();
       else if (action === 'stickers') openStickers();
       else if (action === 'dice') openDice();
-      else if (action === 'redpacket') openPacketCompose('redpacket');
+      else if (action === 'photo') $('chatImageFile').click();
       else if (action === 'transfer') openPacketCompose('transfer');
       else if (action === 'settings') openSettings();
       else if (action === 'moments') switchTab('moments');
+    });
+
+    $('chatImageFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) sendChatImage(file);
     });
 
     $('btnSaveSettings').addEventListener('click', saveSettings);
@@ -4180,6 +4219,7 @@
     $('btnCallHangup').addEventListener('click', () => endCall('ended'));
     $('btnCallMute').addEventListener('click', toggleMute);
     $('btnCallMin').addEventListener('click', minimizeCall);
+    $('btnCallMore').addEventListener('click', () => showToast('更多功能暂未开放'));
     $('miniCall').addEventListener('click', restoreCall);
     $('btnMiniEnd').addEventListener('click', (e) => { e.stopPropagation(); endCall('ended'); });
 

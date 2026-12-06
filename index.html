@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=81" />
+<link rel="stylesheet" href="styles.css?v=86" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -121,6 +121,7 @@
     </div>
 
     <main class="messages" id="messages"></main>
+    <input type="file" id="chatImageFile" class="sr-file" accept="image/*" />
 
     <footer class="composer">
       <div class="plus-panel hidden" id="plusPanel">
@@ -137,11 +138,11 @@
             </span>
             字卡库
           </button>
-          <button class="plus-item" data-action="redpacket">
+          <button class="plus-item" data-action="photo">
             <span class="plus-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8.5 5c.6 2.2 1.8 3.4 3.5 3.4S14.9 7.2 15.5 5"/><path d="M12 10.6v3.2"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.7" cy="9.7" r="1.5"/><path d="m4.6 16.8 4.3-4.3a1.6 1.6 0 0 1 2.3 0l3.1 3.1"/><path d="m12.4 13.8 1.6-1.6a1.6 1.6 0 0 1 2.3 0l3 3"/></svg>
             </span>
-            红包
+            图片
           </button>
           <button class="plus-item" data-action="transfer">
             <span class="plus-icon">
@@ -160,20 +161,12 @@
       </div>
 
       <div class="input-row">
-        <button class="tool-btn" id="btnVoice" aria-label="语音">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9.1" y="3" width="5.8" height="11" rx="2.9"/>
-            <path d="M5.9 11.4a6.1 6.1 0 0 0 12.2 0"/>
-            <path d="M12 17.5V21"/>
-            <path d="M9 21h6"/>
-          </svg>
-        </button>
-        <input type="text" id="msgInput" class="msg-input" maxlength="300" placeholder="输入消息" autocomplete="off" />
         <button class="tool-btn" id="btnEmoji" aria-label="表情">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.3c.8 1.1 2 1.7 3.4 1.7s2.6-.6 3.4-1.7"/><circle cx="9.2" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.6" r=".9" fill="currentColor" stroke="none"/>
           </svg>
         </button>
+        <input type="text" id="msgInput" class="msg-input" maxlength="300" placeholder="输入消息" autocomplete="off" />
         <button class="tool-btn" id="btnPlus" aria-label="更多">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -935,6 +928,10 @@
 
 <!-- 通话 -->
 <div class="call-screen hidden" id="callScreen">
+  <button class="call-min hidden" id="btnCallMin" aria-label="收起通话">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="4" width="11" height="11" rx="2.4"/><path d="M15 17.5v.9A2.6 2.6 0 0 1 12.4 21H6.6A2.6 2.6 0 0 1 4 18.4v-5.8A2.6 2.6 0 0 1 6.6 10h.9"/></svg>
+  </button>
+  <div class="call-timer hidden" id="callTimer">00:00</div>
   <div class="call-top">
     <div class="call-avatar" id="callAvatar">阿</div>
     <div class="call-name" id="callName">阿岚</div>
@@ -942,26 +939,36 @@
   </div>
   <div class="call-actions" id="callRinging">
     <div class="call-action">
-      <button class="call-btn decline" id="btnCallDecline"><span class="call-btn-icon">×</span></button>
+      <button class="call-btn decline" id="btnCallDecline">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9.5c-2.3 0-4.4.4-6.3 1.1-.7.3-1.2 1-1.2 1.8v1.4c0 .8.7 1.4 1.5 1.3l2.4-.3c.6-.1 1.1-.6 1.1-1.2v-1.1c.8-.2 1.6-.3 2.5-.3s1.7.1 2.5.3v1.1c0 .6.5 1.1 1.1 1.2l2.4.3c.8.1 1.5-.5 1.5-1.3v-1.4c0-.8-.5-1.5-1.2-1.8-1.9-.7-4-1.1-6.3-1.1Z"/></svg>
+      </button>
       <span>挂断</span>
     </div>
     <div class="call-action" id="acceptAction">
-      <button class="call-btn accept" id="btnCallAccept"><span class="call-btn-icon">✓</span></button>
+      <button class="call-btn accept" id="btnCallAccept">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.8 15.8 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.3 1.2.4 2.5.6 3.8.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.6.6 3.8.1.4 0 .8-.3 1.1l-2.2 2.2Z"/></svg>
+      </button>
       <span>接听</span>
     </div>
   </div>
   <div class="call-actions hidden" id="callOngoing">
     <div class="call-action">
-      <button class="call-btn mute" id="btnCallMute"><span class="call-btn-icon">静</span></button>
+      <button class="call-btn dark" id="btnCallMute">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/></svg>
+      </button>
       <span>静音</span>
     </div>
     <div class="call-action">
-      <button class="call-btn mute" id="btnCallMin"><span class="call-btn-icon">▾</span></button>
-      <span>收起</span>
+      <button class="call-btn decline" id="btnCallHangup">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9.5c-2.3 0-4.4.4-6.3 1.1-.7.3-1.2 1-1.2 1.8v1.4c0 .8.7 1.4 1.5 1.3l2.4-.3c.6-.1 1.1-.6 1.1-1.2v-1.1c.8-.2 1.6-.3 2.5-.3s1.7.1 2.5.3v1.1c0 .6.5 1.1 1.1 1.2l2.4.3c.8.1 1.5-.5 1.5-1.3v-1.4c0-.8-.5-1.5-1.2-1.8-1.9-.7-4-1.1-6.3-1.1Z"/></svg>
+      </button>
+      <span>挂断</span>
     </div>
     <div class="call-action">
-      <button class="call-btn decline" id="btnCallHangup"><span class="call-btn-icon">×</span></button>
-      <span>挂断</span>
+      <button class="call-btn dark" id="btnCallMore">
+        <span class="call-dots">•••</span>
+      </button>
+      <span>更多</span>
     </div>
   </div>
 </div>
@@ -976,6 +983,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=82"></script>
+<script src="app.js?v=87"></script>
 </body>
 </html>

@@ -414,7 +414,6 @@ body.kb-open .app {
 .nav-name { font-size: 17px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-sub { margin-top: 1px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-dot { margin: 0 4px; color: #c3c3c3; }
-#status.typing { color: var(--qq-blue-2); }
 .nav-actions { display: flex; flex: none; }
 .nav-btn { width: 40px; height: 44px; display: grid; place-items: center; color: #3a3a3a; border-radius: 8px; }
 .nav-btn:active { background: #f2f3f5; }
@@ -1098,9 +1097,10 @@ body.kb-open .app {
 }
 .moment-menu button svg { width: 16px; height: 16px; }
 .moment-social {
-  background: transparent;
-  padding: 0;
-  margin: 7px 0 0 48px;
+  background: #f7f7f7;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 8px 0 0 48px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1110,17 +1110,20 @@ body.kb-open .app {
   align-items: center;
   gap: 5px;
   align-self: flex-start;
-  background: #f2f2f2;
-  border-radius: 6px;
-  padding: 5px 10px;
+  background: none;
+  border-radius: 0;
+  padding: 0;
   font-size: 12.5px;
   color: #576b95;
   line-height: 1.4;
 }
 .moment-like-line svg { width: 14px; height: 14px; flex: none; }
+.moment-like-line + .moment-comment { border-top: 1px solid #ececec; padding-top: 6px; margin-top: 1px; }
 .moment-more-comments { align-self: flex-start; color: #576b95; font-size: 12.5px; padding: 2px; }
 .moment-comment.hidden { display: none; }
-[data-theme="dark"] .moment-like-line { background: #26262a; color: #7fa6d6; }
+[data-theme="dark"] .moment-social { background: #222226; }
+[data-theme="dark"] .moment-like-line { background: none; color: #7fa6d6; }
+[data-theme="dark"] .moment-like-line + .moment-comment { border-top-color: #333338; }
 [data-theme="dark"] .moment-more-comments { color: #7fa6d6; }
 
 /* Chat header: WeChat-like centered name */
@@ -1134,7 +1137,7 @@ body.kb-open .app {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-#pageChat .nav-name { text-align: center; font-size: 17px; font-weight: 600; }
+#pageChat .nav-name { text-align: center; font-size: 17px; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
 
 /* WeChat-like emoji & sticker panel */
 .emoji-panel {
@@ -1385,7 +1388,7 @@ body.kb-open .app {
   height: 34px;
   color: #2c2c2c;
 }
-#btnVoice svg, #btnEmoji svg { width: 28px; height: 28px; }
+#btnEmoji svg { width: 28px; height: 28px; }
 #btnPlus {
   width: 30px;
   height: 30px;
@@ -1410,35 +1413,62 @@ body.kb-open .app {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: linear-gradient(160deg, #1f2d35, #0e1519);
+  background: linear-gradient(170deg, #8f8f8f, #6c6c6c);
   color: #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 15vh 0 9vh;
+  padding: 78px 0 44px;
 }
-.call-top { text-align: center; }
-.call-avatar {
-  width: 88px; height: 88px;
-  border-radius: 50%;
-  margin: 0 auto 14px;
-  background: linear-gradient(135deg, #8d8f76, #4b4d3c);
+.call-min {
+  position: absolute;
+  top: 24px;
+  left: 18px;
+  width: 44px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .22);
   display: grid;
   place-items: center;
-  font-size: 32px;
+  color: #fff;
+}
+.call-min svg { width: 19px; height: 19px; }
+.call-min:active { background: rgba(255, 255, 255, .34); }
+.call-timer {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: .5px;
+  color: rgba(255, 255, 255, .92);
+}
+.call-top { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.call-avatar {
+  width: 76px; height: 76px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  background: #efefef center/cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
   font-weight: 600;
+  color: #6b6b6b;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
 }
 .call-name { font-size: 22px; font-weight: 600; }
-.call-status { margin-top: 8px; font-size: 13px; color: rgba(255,255,255,.65); min-height: 18px; }
-.call-actions { display: flex; gap: 70px; }
-.call-action { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.75); }
-.call-btn { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
-.call-btn.decline { background: #e05b5b; }
+.call-status { margin-top: 10px; font-size: 13px; color: rgba(255,255,255,.72); min-height: 18px; }
+.call-actions { display: flex; gap: 54px; align-items: flex-start; }
+.call-action { display: flex; flex-direction: column; align-items: center; gap: 9px; font-size: 12px; color: rgba(255,255,255,.82); }
+.call-btn { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.call-btn svg { width: 26px; height: 26px; }
+.call-btn.dark { background: #2c2c2c; }
+.call-btn.decline { background: #f0443d; }
 .call-btn.accept { background: #2eb872; animation: pulse 1.6s infinite; }
-.call-btn.mute { background: rgba(255,255,255,.16); }
-.call-btn.mute.is-on { background: #fff; color: #1a1a1a; }
-.call-btn-icon { font-size: 24px; line-height: 1; font-weight: 600; }
+.call-btn.dark.is-on { background: #fff; color: #1a1a1a; }
+.call-dots { font-size: 18px; letter-spacing: 1px; line-height: 1; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(46,184,114,.5); } 50% { box-shadow: 0 0 0 12px rgba(46,184,114,0); } }
 
 .sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
@@ -2682,6 +2712,15 @@ body.kb-open .app {
   max-width: 100px;
   border-radius: 8px;
   filter: none;
+}
+.chat-image {
+  width: auto;
+  max-width: 200px;
+  max-height: 260px;
+  border-radius: 6px;
+  display: block;
+  object-fit: cover;
+  background: #f2f3f5;
 }
 :root:not([data-theme="dark"]) .messages { background-color: #f2f2f2; }
 
