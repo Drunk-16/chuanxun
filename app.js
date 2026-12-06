@@ -2721,8 +2721,8 @@
   }
 
   function compressPhoto(file, max) {
-    // 头像使用无损质量，避免模糊
-    return compressImage(file, max || 480, 1.0);
+    // 头像使用 JPEG 0.95 高质量，兼顾清晰度和文件大小
+    return compressImage(file, max || 480, 0.95);
   }
 
   function openAddChar() {
