@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=110" />
+<link rel="stylesheet" href="styles.css?v=111" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -155,8 +155,6 @@
         </div>
       </div>
 
-      <div class="emoji-panel hidden" id="emojiRow"></div>
-
       <div class="quote-bar hidden" id="quoteBar">
         <div class="quote-bar-text" id="quoteBarText"></div>
         <button class="quote-bar-close" id="quoteBarClose" aria-label="取消引用">×</button>
@@ -174,6 +172,8 @@
         </button>
         <button class="send-btn hidden" id="btnSend">发送</button>
       </div>
+
+      <div class="emoji-panel hidden" id="emojiRow"></div>
     </footer>
   </section>
 
@@ -188,7 +188,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.2L8.3 6h7.4l1.6 2.5h3.2v10.5h-17z"/><circle cx="12" cy="13.4" r="3.5"/></svg>
       </button>
     </header>
+    <input type="file" id="momentsCoverFile" class="sr-file" accept="image/*" />
     <div class="page-scroll" id="momentsBody"></div>
+  </section>
+
+  <!-- 我的朋友圈 -->
+  <section class="page hidden" id="pageMyMoments">
+    <div class="page-scroll" id="myMomentsBody"></div>
   </section>
 
   <!-- 信件 -->
@@ -998,6 +1004,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=110"></script>
+<script src="app.js?v=111"></script>
 </body>
 </html>

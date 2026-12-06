@@ -159,6 +159,7 @@
       myAvatar: '',
       background: '',
       deskWallpaper: '',
+      momentsCover: '',
       meId: 'wxid_' + Math.random().toString(36).slice(2, 10),
       meStatus: '',
       walletBalance: 888.88,
@@ -429,6 +430,7 @@
         myAvatar: typeof saved.myAvatar === 'string' && saved.myAvatar.startsWith('data:image/') ? saved.myAvatar : '',
         background: typeof saved.background === 'string' && saved.background.startsWith('data:image/') ? saved.background : '',
         deskWallpaper: typeof saved.deskWallpaper === 'string' && saved.deskWallpaper.startsWith('data:image/') ? saved.deskWallpaper : '',
+        momentsCover: typeof saved.momentsCover === 'string' && saved.momentsCover.startsWith('data:image/') ? saved.momentsCover : '',
         meId: typeof saved.meId === 'string' && saved.meId ? saved.meId : 'wxid_' + Math.random().toString(36).slice(2, 10),
         meStatus: textOr(saved.meStatus, '', 20),
         walletBalance: typeof saved.walletBalance === 'number' && isFinite(saved.walletBalance) ? Math.max(0, saved.walletBalance) : 888.88,
@@ -1657,7 +1659,7 @@
         const img = document.createElement('img');
         img.className = 'sticker-media';
         img.alt = sticker.name || '表情';
-        applyCleanedSticker(img, sticker);
+        img.src = sticker.dataUrl;
         row.appendChild(img);
       } else {
         const bubble = document.createElement('div');
@@ -2714,7 +2716,7 @@
     document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
     const page = $('page' + tab.charAt(0).toUpperCase() + tab.slice(1));
     if (page) page.classList.remove('hidden');
-    const activeKey = (tab === 'moments' || tab === 'letters') ? 'discover' : ((tab === 'settings' || tab === 'wallet') ? 'me' : tab);
+    const activeKey = (tab === 'moments' || tab === 'letters' || tab === 'myMoments') ? 'discover' : ((tab === 'settings' || tab === 'wallet') ? 'me' : tab);
     document.querySelectorAll('.tab-item').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === activeKey));
 
     if (tab === 'messages') renderConvList();
@@ -2724,6 +2726,7 @@
     else if (tab === 'settings') fillSettings();
     else if (tab === 'appearance') fillSettings();
     else if (tab === 'moments') renderMoments();
+    else if (tab === 'myMoments') renderMyMoments();
     else if (tab === 'letters') renderLetters();
     renderTabBadge();
   }
@@ -2745,6 +2748,30 @@
   function renderMoments() {
     const body = $('momentsBody');
     body.textContent = '';
+
+    const cover = document.createElement('div');
+    cover.className = 'moments-cover';
+    if (state.momentsCover) cover.style.backgroundImage = 'url("' + state.momentsCover + '")';
+    cover.addEventListener('click', () => $('momentsCoverFile').click());
+
+    const name = document.createElement('div');
+    name.className = 'cover-name';
+    name.textContent = state.me;
+    name.addEventListener('click', (e) => { e.stopPropagation(); openMyMoments(); });
+
+    const coverAvatar = document.createElement('div');
+    coverAvatar.className = 'cover-avatar';
+    setAvatar(coverAvatar, state.me, state.myAvatar);
+    coverAvatar.addEventListener('click', (e) => { e.stopPropagation(); openMyMoments(); });
+
+    const hint = document.createElement('div');
+    hint.className = 'cover-hint';
+    hint.textContent = '点击更换封面';
+
+    cover.appendChild(name);
+    cover.appendChild(coverAvatar);
+    cover.appendChild(hint);
+    body.appendChild(cover);
 
     if (!state.moments.length) {
       const empty = document.createElement('div');
@@ -2898,6 +2925,112 @@
     });
   }
 
+  function openMyMoments() {
+    switchTab('myMoments');
+    $('app').classList.add('sub-open');
+  }
+
+  function renderMyMoments() {
+    const body = $('myMomentsBody');
+    if (!body) return;
+    body.textContent = '';
+
+    const cover = document.createElement('div');
+    cover.className = 'mm-cover';
+    if (state.momentsCover) cover.style.backgroundImage = 'url("' + state.momentsCover + '")';
+
+    const back = document.createElement('button');
+    back.className = 'mm-back';
+    back.setAttribute('aria-label', '返回');
+    back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></svg>';
+    back.addEventListener('click', () => switchTab('moments'));
+    cover.appendChild(back);
+
+    const idRow = document.createElement('div');
+    idRow.className = 'mm-id';
+    const nm = document.createElement('div');
+    nm.className = 'mm-name';
+    nm.textContent = state.me;
+    const av = document.createElement('div');
+    av.className = 'mm-avatar';
+    setAvatar(av, state.me, state.myAvatar);
+    idRow.appendChild(nm);
+    idRow.appendChild(av);
+    cover.appendChild(idRow);
+    body.appendChild(cover);
+
+    const sig = document.createElement('div');
+    sig.className = 'mm-sig';
+    sig.textContent = state.meStatus || '';
+    body.appendChild(sig);
+
+    const mine = state.moments.filter((p) => p.authorId === 'me').sort((a, b) => b.ts - a.ts);
+    const todayKey = new Date().toDateString();
+    const groups = new Map();
+    mine.forEach((p) => {
+      const d = new Date(p.ts);
+      const key = d.toDateString();
+      if (!groups.has(key)) groups.set(key, { date: d, posts: [] });
+      groups.get(key).posts.push(p);
+    });
+    if (!groups.has(todayKey)) groups.set(todayKey, { date: new Date(), posts: [] });
+
+    [...groups.entries()]
+      .sort((a, b) => (a[0] === todayKey ? -1 : b[0] === todayKey ? 1 : b[1].date - a[1].date))
+      .forEach(([key, group]) => {
+        const row = document.createElement('div');
+        row.className = 'mm-group';
+
+        const dateEl = document.createElement('div');
+        dateEl.className = 'mm-date';
+        if (key === todayKey) {
+          dateEl.textContent = '今天';
+          dateEl.classList.add('is-today');
+        } else {
+          const day = document.createElement('span');
+          day.className = 'mm-day';
+          day.textContent = pad(group.date.getDate());
+          const month = document.createElement('span');
+          month.className = 'mm-month';
+          month.textContent = (group.date.getMonth() + 1) + '月';
+          dateEl.appendChild(day);
+          dateEl.appendChild(month);
+        }
+
+        const list = document.createElement('div');
+        list.className = 'mm-posts';
+
+        if (key === todayKey) {
+          const pub = document.createElement('button');
+          pub.className = 'mm-publish';
+          pub.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.2L8.3 6h7.4l1.6 2.5h3.2v10.5h-17z"/><circle cx="12" cy="13.4" r="3.5"/></svg><span>发表</span>';
+          pub.addEventListener('click', openMomentCompose);
+          list.appendChild(pub);
+        }
+
+        group.posts.forEach((post) => {
+          const item = document.createElement('div');
+          item.className = 'mm-post';
+          if (post.text) {
+            const t = document.createElement('div');
+            t.textContent = post.text;
+            item.appendChild(t);
+          }
+          if (post.image) {
+            const img = document.createElement('img');
+            img.src = post.image;
+            img.alt = '';
+            item.appendChild(img);
+          }
+          list.appendChild(item);
+        });
+
+        row.appendChild(dateEl);
+        row.appendChild(list);
+        body.appendChild(row);
+      });
+  }
+
   let pendingMomentImage = '';
 
   function openMomentCompose() {
@@ -2931,6 +3064,7 @@
     saveState();
     closeMomentCompose();
     renderMoments();
+    if (!$('pageMyMoments').classList.contains('hidden')) renderMyMoments();
     showToast('已发布');
     scheduleMomentReactions(post);
   }
@@ -4336,6 +4470,20 @@
     });
     document.querySelectorAll('.wallet-rows .me-row').forEach((row) => {
       row.addEventListener('click', () => showToast('该功能仅作展示'));
+    });
+    $('momentsCoverFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 1400, 0.72);
+        state.momentsCover = dataUrl;
+        saveState();
+        renderMoments();
+        showToast('封面已更换');
+      } catch (err) {
+        showToast('图片读取失败');
+      }
     });
     $('momentClose').addEventListener('click', closeMomentCompose);
     $('momentCancel').addEventListener('click', closeMomentCompose);
