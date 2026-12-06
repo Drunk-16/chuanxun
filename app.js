@@ -2711,7 +2711,8 @@
   }
 
   function compressPhoto(file, max) {
-    return compressImage(file, max || 480, 0.92);
+    // 头像使用无损质量，避免模糊
+    return compressImage(file, max || 480, 1.0);
   }
 
   function openAddChar() {
@@ -3860,7 +3861,13 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           let out = '';
-          try { out = canvas.toDataURL('image/webp', q); } catch (e) { out = ''; }
+          // 最高质量时使用 PNG 无损格式，避免头像模糊
+          if (q >= 1.0) {
+            try { out = canvas.toDataURL('image/png'); } catch (e) { out = ''; }
+          }
+          if (!out) {
+            try { out = canvas.toDataURL('image/webp', q); } catch (e) { out = ''; }
+          }
           if (!out || !out.startsWith('data:image/webp')) {
             try { out = canvas.toDataURL('image/jpeg', q); } catch (e) { out = ''; }
           }
