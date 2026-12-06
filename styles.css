@@ -2429,6 +2429,9 @@ body.kb-open .app {
 .emoji-grid.is-stickers { grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 0 0 12px; }
 .emoji-grid .sticker-thumb { background: transparent; width: 100%; height: auto; }
 .emoji-grid .sticker-thumb img { object-fit: contain; border-radius: 0; }
+.emoji-panel .sticker-thumb,
+.emoji-panel .sticker-thumb img,
+.emoji-panel .sticker-add { border: 0; outline: 0; }
 .emoji-grid .sticker-add {
   background: transparent;
   border: 0;
@@ -2925,20 +2928,15 @@ body.kb-open .app {
 .dc-days-unit { font-size: 15px; font-weight: 600; color: #111; }
 .dc-days-sub { font-size: 11px; color: #b0b0b0; }
 .dc-together {
-  position: absolute;
-  left: 50%;
-  top: 96px;
-  transform: translateX(-50%);
-  z-index: 2;
-  margin: 0;
+  grid-column: span 2;
+  grid-row: span 2;
+  align-self: center;
+  justify-self: center;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.dc-together.is-moved { transform: none; }
-.dc-together.dragging { transform: none; z-index: 6; }
-.dc-together.dragging .dc-days-square { transform: scale(1.03); box-shadow: 0 14px 32px rgba(20, 30, 25, .14); }
 .dc-together .dc-days {
   width: auto;
   display: flex;
@@ -3043,12 +3041,17 @@ body.kb-open .app {
 }
 .dc-checkin-btn.is-done { background: #f2f2f2; color: #aaa; }
 
-.dc-dock {
-  margin-top: auto;
-  padding: 16px 0 24px;
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+.desk-grid {
+  flex: 1;
+  min-height: 0;
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 104px;
+  column-gap: 8px;
+  row-gap: 14px;
+  align-content: start;
+  justify-items: center;
 }
 .dc-dock-item {
   position: relative;
@@ -3062,15 +3065,25 @@ body.kb-open .app {
   border-radius: 20px;
   box-shadow: 0 5px 16px rgba(20, 30, 25, .04);
   color: #2b2b2b;
+  align-self: start;
+  transition: transform .15s, box-shadow .15s;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.dc-dock-item.is-moved { z-index: 7; }
 .dc-dock-item.dragging {
+  z-index: 8;
+  transform: scale(1.08);
   border-color: #e3e3e3;
   box-shadow: 0 12px 26px rgba(20, 30, 25, .16);
+}
+.desk-grid.is-sorting [data-desk-item]:not(.dragging) {
+  animation: deskWiggle .3s ease-in-out infinite alternate;
+}
+@keyframes deskWiggle {
+  from { transform: rotate(-1.4deg); }
+  to { transform: rotate(1.4deg); }
 }
 .dc-dock-item:active { background: #fafafa; }
 .dc-dock-item svg { width: 26px; height: 26px; }

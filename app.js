@@ -1337,8 +1337,7 @@
 
   let deskLatestId = null;
   const TOGETHER_KEY = 'zika.togetherSince';
-  const TOGETHER_POS_KEY = 'zika.togetherPos';
-  const DOCK_POS_KEY = 'zika.deskDockPos';
+  const DESK_LAYOUT_KEY = 'zika.deskLayout';
 
   function ymd(date) {
     return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
@@ -1368,132 +1367,101 @@
     try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
   }
 
-  function writeDeskPos(key, pos) {
-    try { localStorage.setItem(key, JSON.stringify(pos)); } catch (e) { /* ignore */ }
+  function writeDeskPos(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ }
   }
 
-  function applyDeskPos(el, parent, pos) {
-    if (!el || !pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
-    const box = parent || el.closest('.desktop-inner') || el.parentElement;
-    const maxLeft = Math.max(0, box.clientWidth - el.offsetWidth);
-    const maxTop = Math.max(0, box.clientHeight - el.offsetHeight);
-    el.classList.add('is-moved');
-    el.style.position = 'absolute';
-    el.style.left = Math.min(Math.max(0, pos.x * box.clientWidth), maxLeft) + 'px';
-    el.style.top = Math.min(Math.max(0, pos.y * box.clientHeight), maxTop) + 'px';
-    el.style.zIndex = '7';
+  let deskSuppressClick = false;
+
+  function layoutList() {
+    const grid = $('deskGrid');
+    if (!grid) return [];
+    const all = Array.from(grid.querySelectorAll('[data-desk-item]')).map((el) => el.dataset.deskItem);
+    const saved = readDeskPos(DESK_LAYOUT_KEY);
+    if (!Array.isArray(saved)) return all;
+    const order = saved.filter((k) => all.includes(k));
+    all.forEach((k) => { if (!order.includes(k)) order.push(k); });
+    return order;
   }
 
-  let deskDragSuppressClick = false;
+  function applyDeskLayout() {
+    const grid = $('deskGrid');
+    if (!grid) return;
+    const map = {};
+    grid.querySelectorAll('[data-desk-item]').forEach((el) => { map[el.dataset.deskItem] = el; });
+    layoutList().forEach((key) => { if (map[key]) grid.appendChild(map[key]); });
+  }
 
-  function makeDeskDraggable(el, getPos, savePos) {
-    if (!el) return;
-    const parent = el.closest('.desktop-inner') || el.parentElement;
+  function saveDeskLayout() {
+    const grid = $('deskGrid');
+    if (!grid) return;
+    writeDeskPos(DESK_LAYOUT_KEY, Array.from(grid.querySelectorAll('[data-desk-item]')).map((el) => el.dataset.deskItem));
+  }
+
+  function setupDeskSort() {
+    const grid = $('deskGrid');
+    if (!grid) return;
+    applyDeskLayout();
+
+    let dragEl = null;
+    let pointerId = null;
     let pressTimer = null;
-    let drag = null;
 
-    el.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      const rect = el.getBoundingClientRect();
-      const pr = parent.getBoundingClientRect();
-      drag = {
-        pointerId: e.pointerId,
-        x0: e.clientX,
-        y0: e.clientY,
-        left: rect.left - pr.left,
-        top: rect.top - pr.top,
-        started: false,
-      };
-      clearTimeout(pressTimer);
-      pressTimer = setTimeout(() => {
-        if (!drag) return;
-        drag.started = true;
-        el.classList.add('is-moved', 'dragging');
-        el.style.position = 'absolute';
-        el.style.left = drag.left + 'px';
-        el.style.top = drag.top + 'px';
-        el.style.zIndex = '7';
-        try { el.setPointerCapture(drag.pointerId); } catch (err) { /* ignore */ }
-        if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
-      }, 360);
-    });
+    grid.querySelectorAll('[data-desk-item]').forEach((el) => {
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (el.dataset.deskItem === 'together') return;
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => {
+          dragEl = el;
+          pointerId = e.pointerId;
+          deskSuppressClick = true;
+          grid.classList.add('is-sorting');
+          el.classList.add('dragging');
+          try { el.setPointerCapture(pointerId); } catch (err) { /* ignore */ }
+          if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+        }, 360);
+      });
 
-    el.addEventListener('pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.pointerId) return;
-      const dx = e.clientX - drag.x0;
-      const dy = e.clientY - drag.y0;
-      if (!drag.started) {
-        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-          clearTimeout(pressTimer);
-          pressTimer = null;
-          drag = null;
+      el.addEventListener('pointermove', (e) => {
+        if (!dragEl || dragEl !== el || e.pointerId !== pointerId) return;
+        e.preventDefault();
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        const over = hit && hit.closest ? hit.closest('[data-desk-item]') : null;
+        if (!over || over === dragEl || over.parentElement !== grid) return;
+        const from = Array.from(grid.children).indexOf(dragEl);
+        const to = Array.from(grid.children).indexOf(over);
+        if (from < 0 || to < 0 || from === to) return;
+        if (over.dataset.deskItem === 'together') return;
+        const marker = document.createComment('slot');
+        grid.insertBefore(marker, dragEl);
+        grid.insertBefore(dragEl, over);
+        grid.insertBefore(over, marker.nextSibling);
+        marker.remove();
+        saveDeskLayout();
+      });
+
+      const end = () => {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        if (dragEl === el) {
+          el.classList.remove('dragging');
+          grid.classList.remove('is-sorting');
+          dragEl = null;
+          pointerId = null;
+          setTimeout(() => { deskSuppressClick = false; }, 350);
         }
-        return;
-      }
-      e.preventDefault();
-      const maxLeft = Math.max(0, parent.clientWidth - el.offsetWidth);
-      const maxTop = Math.max(0, parent.clientHeight - el.offsetHeight);
-      el.style.left = Math.min(Math.max(0, drag.left + dx), maxLeft) + 'px';
-      el.style.top = Math.min(Math.max(0, drag.top + dy), maxTop) + 'px';
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
     });
 
-    const finish = () => {
-      clearTimeout(pressTimer);
-      pressTimer = null;
-      if (drag && drag.started) {
-        deskDragSuppressClick = true;
-        setTimeout(() => { deskDragSuppressClick = false; }, 350);
-        savePos({
-          x: el.offsetLeft / Math.max(1, parent.clientWidth),
-          y: el.offsetTop / Math.max(1, parent.clientHeight),
-        });
-        el.classList.remove('dragging');
-      }
-      drag = null;
-    };
-    el.addEventListener('pointerup', finish);
-    el.addEventListener('pointercancel', finish);
-
-    el.addEventListener('click', (e) => {
-      if (!deskDragSuppressClick) return;
+    grid.addEventListener('click', (e) => {
+      if (!deskSuppressClick) return;
       e.stopPropagation();
       e.preventDefault();
-      deskDragSuppressClick = false;
+      deskSuppressClick = false;
     }, true);
-
-    applyDeskPos(el, parent, getPos());
-  }
-
-  function applyTogetherPos() {
-    const el = $('deskTogether');
-    if (!el) return;
-    applyDeskPos(el, el.closest('.desktop-inner') || el.parentElement, readDeskPos(TOGETHER_POS_KEY));
-  }
-
-  function setupDeskDrag() {
-    makeDeskDraggable($('deskTogether'),
-      () => readDeskPos(TOGETHER_POS_KEY),
-      (pos) => writeDeskPos(TOGETHER_POS_KEY, pos));
-
-    const map = () => {
-      const m = readDeskPos(DOCK_POS_KEY);
-      return m && typeof m === 'object' ? m : {};
-    };
-    document.querySelectorAll('.dc-dock-item').forEach((el) => {
-      const key = el.dataset.desk;
-      makeDeskDraggable(el,
-        () => map()[key],
-        (pos) => { const m = map(); m[key] = pos; writeDeskPos(DOCK_POS_KEY, m); });
-    });
-  }
-
-  function applyDockPositions() {
-    const parent = document.querySelector('.desktop-inner');
-    const m = readDeskPos(DOCK_POS_KEY);
-    if (!parent || !m || typeof m !== 'object') return;
-    document.querySelectorAll('.dc-dock-item').forEach((el) => {
-      applyDeskPos(el, parent, m[el.dataset.desk]);
-    });
   }
 
   function updateDesktop() {
@@ -1509,8 +1477,6 @@
     $('deskSince').textContent = since.split('-').join('.');
     $('deskDatePick').value = since;
 
-    applyTogetherPos();
-    applyDockPositions();
     renderTabBadge();
   }
 
@@ -1518,8 +1484,6 @@
     activeTab = 'desktop';
     updateDesktop();
     $('desktop').classList.remove('hidden');
-    applyTogetherPos();
-    applyDockPositions();
   }
 
   function hideDesktop() {
@@ -1869,7 +1833,7 @@
     row.appendChild(bubble);
     typingEl = row;
     messagesEl.appendChild(row);
-    $('themName').textContent = '正在输入中…';
+    $('themName').textContent = '对方正在输入中…';
     scrollToBottom();
   }
 
@@ -4048,8 +4012,7 @@
       }
       input.click();
     });
-    setupDeskDrag();
-    window.addEventListener('resize', () => { applyTogetherPos(); applyDockPositions(); });
+    setupDeskSort();
     $('deskDatePick').addEventListener('change', (e) => {
       if (!e.target.value) return;
       localStorage.setItem(TOGETHER_KEY, e.target.value);
