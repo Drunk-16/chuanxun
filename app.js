@@ -4720,6 +4720,21 @@
     $('askMask').addEventListener('click', (e) => { if (e.target === $('askMask')) closeAsk(); });
     $('btnAddOption').addEventListener('click', () => addAskOption());
     $('askSend').addEventListener('click', sendQuestion);
+    $('askMask').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      const inputs = [$('askQuestion'), ...Array.from($('askOptions').querySelectorAll('input'))];
+      const i = inputs.indexOf(e.target);
+      if (i === -1) return;
+      e.preventDefault();
+      if (i < inputs.length - 1) { inputs[i + 1].focus(); return; }
+      if ($('askOptions').children.length < 6) {
+        addAskOption();
+        const opts = $('askOptions').querySelectorAll('input');
+        opts[opts.length - 1].focus();
+      } else {
+        $('askSend').focus();
+      }
+    });
     $('askMode').addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;

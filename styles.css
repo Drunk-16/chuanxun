@@ -2182,6 +2182,80 @@ body.kb-open .app {
   0%, 55% { background-color: #ffe9a8; }
   100% { background-color: inherit; }
 }
+
+/* 聊天两侧留白加大，头像与气泡等高 */
+.messages { padding: 20px 36px 22px; }
+.msg-avatar { width: 40px; height: 40px; }
+.bubble {
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* 问问你：柔和可爱、更小一号 */
+.ask-mask { padding: 20px; }
+.ask-panel {
+  width: min(322px, 100%);
+  background: linear-gradient(180deg, #fffdfb 0%, #fff6f8 100%);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 18px 44px rgba(255, 155, 180, .22), 0 4px 14px rgba(90, 60, 70, .08);
+}
+.ask-head { gap: 8px; margin-bottom: 10px; }
+.ask-icon {
+  width: 26px;
+  height: 26px;
+  background: #ffb3c6;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 3px 8px rgba(255, 155, 180, .35);
+}
+.ask-head h2 { font-size: 16px; color: #6b5560; font-weight: 600; }
+.ask-question {
+  border: 1.5px solid #ffd6e0;
+  background: #fff;
+  border-radius: 14px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: #5a4a52;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ask-question:focus { border-color: #ff9ebb; box-shadow: 0 0 0 3px rgba(255, 158, 187, .16); }
+.ask-question::placeholder { color: #cbb4bc; }
+.ask-row { margin: 12px 0 8px; }
+.ask-label { color: #b98a99; font-size: 12px; }
+.seg { border: none; background: #ffeef3; border-radius: 999px; padding: 3px; }
+.seg button { padding: 5px 14px; color: #b98a99; border-radius: 999px; font-size: 12px; }
+.seg button.is-active { background: #ff9ebb; color: #fff; border-radius: 999px; box-shadow: 0 2px 6px rgba(255, 158, 187, .35); }
+.ask-options { gap: 8px; }
+.ask-opt .opt-letter { background: #ffc2d4; color: #fff; width: 20px; height: 20px; font-size: 10.5px; }
+.ask-opt input {
+  height: 36px;
+  background: #fff;
+  border: 1px solid #ffe0e8;
+  border-radius: 12px;
+  color: #5a4a52;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ask-opt input:focus { border-color: #ff9ebb; box-shadow: 0 0 0 3px rgba(255, 158, 187, .14); }
+.ask-opt input::placeholder { color: #cbb4bc; }
+.ask-opt .opt-del { color: #e5a4b6; }
+.add-option {
+  height: 34px;
+  background: #fff0f4;
+  border: 1px dashed #ffc9d8;
+  border-radius: 12px;
+  color: #d17f97;
+  font-size: 12.5px;
+}
+.ask-actions { margin-top: 12px; gap: 10px; }
+.ask-actions button { height: 38px; border-radius: 12px; font-size: 13.5px; }
+.ask-actions .ghost-btn { background: #fff; border: 1px solid #ffe0e8; color: #a18790; }
+.ask-actions .dark-btn { background: #ff9ebb; color: #fff; box-shadow: 0 4px 12px rgba(255, 158, 187, .35); }
 .moment-more {
   width: 32px;
   height: 22px;
@@ -2845,10 +2919,9 @@ body.kb-open .app {
 .me .bubble::after { right: -5px; }
 
 /* bubbles: adopt provided reference exactly */
-.messages { padding: 20px 20px 22px; }
+.messages { padding: 20px 36px 22px; }
 .msg { gap: 10px; margin-top: 15px; max-width: 84%; }
-.msg-avatar { width: 40px; height: 40px; border-radius: 4px; }
-.bubble {
+.msg-avatar { width: 40px; height: 40px; border-radius: 4px; }.bubble {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 15px;
