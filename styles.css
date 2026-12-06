@@ -1048,7 +1048,7 @@ body.kb-open .app {
 /* Chat header: WeChat-like centered name */
 #pageChat .nav { position: relative; }
 #pageChat .nav-actions { margin-left: auto; }
-#pageChat .nav-sub { display: none; }
+#pageChat .nav-sub { display: block; margin-top: 1px; font-size: 10.5px; color: #9aa0a6; text-align: center; max-width: 190px; margin-left: auto; margin-right: auto; }
 #pageChat .nav-center {
   position: absolute;
   left: 50%;

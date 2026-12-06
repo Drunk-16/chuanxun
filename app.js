@@ -128,6 +128,7 @@
   let callMuted = false;
   let callMinimized = false;
   let activeTab = 'messages';
+  let chatStatus = '在线';
 
   // ---------- default stickers ----------
   function builtinStickers() {
@@ -255,7 +256,7 @@
       groups: DEFAULT_GROUPS.map((g) => ({ ...g })),
       cards: DEFAULT_CARDS.map(([groupId, text], i) => ({ id: 'c' + i, groupId, text })),
       stickers: builtinStickers(),
-      characters: [{ id: chId, name: '阿岚', avatar: '', messages, unread: 0 }],
+      characters: [{ id: chId, name: '阿岚', avatar: '', statuses: ['在线'], messages, unread: 0 }],
       activeCharId: chId,
       moments: [
         { id: 'mo1', authorId: chId, text: '今天路过一家很安静的小店，下次带你去。', image: '', ts: Date.now() - 2 * 3600000, liked: false, likes: 3, comments: [] },
@@ -293,6 +294,17 @@
             }))
           : [],
       }));
+  }
+
+  function normalizeStatuses(value) {
+    const raw = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+    const list = raw.map((s) => String(s).trim().slice(0, 30)).filter(Boolean).slice(0, 50);
+    return list.length ? list : ['在线'];
+  }
+
+  function pickStatus(c) {
+    const list = c && Array.isArray(c.statuses) && c.statuses.length ? c.statuses : ['在线'];
+    return list[Math.floor(Math.random() * list.length)];
   }
 
   function loadState() {
@@ -337,6 +349,7 @@
               id: String(c.id || uid('ch')),
               name: String(c.name).trim().slice(0, 12),
               avatar: typeof c.avatar === 'string' && c.avatar.startsWith('data:image/') ? c.avatar : '',
+              statuses: normalizeStatuses(c.statuses),
               messages: normalizeMessages(c.messages),
               unread: clampInt(c.unread, 0, 999, 0),
               chatCleared: !!c.chatCleared,
@@ -754,10 +767,9 @@
   // ---------- header ----------
   function renderHeader() {
     document.title = state.title;
-    $('appTitle').textContent = state.title;
     $('themName').textContent = state.them;
-    document.querySelectorAll('.msg-avatar.them').forEach((n) => { n.textContent = initialOf(state.them); });
-    document.querySelectorAll('.msg-avatar.me').forEach((n) => { n.textContent = initialOf(state.me); });
+    statusEl.textContent = chatStatus;
+    statusEl.classList.remove('typing');
   }
 
   // ---------- conversations ----------
@@ -1203,6 +1215,7 @@
     state.activeCharId = c.id;
     state.messages = c.messages;
     state.them = c.name;
+    chatStatus = pickStatus(c);
     if (c.chatCleared) {
       c.chatCleared = false;
       saveState();
@@ -1709,7 +1722,7 @@
     row.appendChild(bubble);
     typingEl = row;
     messagesEl.appendChild(row);
-    statusEl.textContent = '正在输入…';
+    statusEl.textContent = '对方正在输入…';
     statusEl.classList.add('typing');
     scrollToBottom();
   }
@@ -1717,7 +1730,7 @@
   function hideTyping() {
     if (typingEl && typingEl.parentNode) typingEl.remove();
     typingEl = null;
-    statusEl.textContent = '在线';
+    statusEl.textContent = chatStatus;
     statusEl.classList.remove('typing');
   }
 
@@ -2431,6 +2444,7 @@
     if (!c) return;
     pendingCharAvatar = c.avatar;
     $('charName').value = c.name;
+    $('charStatuses').value = normalizeStatuses(c.statuses).join('\n');
     paintAvatarBox($('charAvatarPreview'), c.name, c.avatar);
     $('charMask').classList.remove('hidden');
   }
@@ -2446,7 +2460,9 @@
     if (!name) { showToast('名字不能为空'); return; }
     c.name = name.slice(0, 12);
     c.avatar = pendingCharAvatar;
+    c.statuses = normalizeStatuses($('charStatuses').value.split('\n'));
     state.them = c.name;
+    chatStatus = pickStatus(c);
     saveState();
     renderHeader();
     renderMessages();

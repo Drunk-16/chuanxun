@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=76" />
+<link rel="stylesheet" href="styles.css?v=78" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -106,7 +106,7 @@
       </button>
       <div class="nav-center">
         <div class="nav-name" id="themName">阿岚</div>
-        <div class="nav-sub"><span id="appTitle">字卡传讯</span><span class="nav-dot">·</span><span id="status">在线</span></div>
+        <div class="nav-sub"><span id="status">在线</span></div>
       </div>
       <div class="nav-actions">
         <button class="nav-btn" id="btnChatMore" aria-label="更多" title="更多">
@@ -930,6 +930,7 @@
       </div>
       <input type="file" id="charAvatarFile" class="sr-file" accept="image/*" />
       <label class="field"><span>名字</span><input type="text" id="charName" maxlength="12" /></label>
+      <label class="field"><span>状态</span><textarea id="charStatuses" rows="3" maxlength="400" placeholder="每行一个状态，进入聊天随机显示"></textarea></label>
       <div class="sheet-actions">
         <button class="ghost-btn danger" id="charDelete">删除</button>
         <button class="solid-btn" id="charSave">保存</button>
@@ -981,6 +982,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=75"></script>
+<script src="app.js?v=77"></script>
 </body>
 </html>
