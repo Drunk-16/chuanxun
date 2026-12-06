@@ -1406,54 +1406,96 @@
     let dragEl = null;
     let pointerId = null;
     let pressTimer = null;
+    let ghost = null;
+    let grabX = 0;
+    let grabY = 0;
+
+    function moveGhost(x, y) {
+      if (!ghost) return;
+      ghost.style.left = (x - grabX) + 'px';
+      ghost.style.top = (y - grabY) + 'px';
+    }
+
+    function clearGhost() {
+      if (ghost && ghost.parentNode) ghost.remove();
+      ghost = null;
+    }
+
+    function onMove(e) {
+      if (!dragEl || e.pointerId !== pointerId) return;
+      e.preventDefault();
+      moveGhost(e.clientX, e.clientY);
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const over = hit && hit.closest ? hit.closest('[data-desk-item]') : null;
+      if (!over || over === dragEl || over.parentElement !== grid) return;
+      if (over.dataset.deskItem === 'together') return;
+      const from = Array.from(grid.children).indexOf(dragEl);
+      const to = Array.from(grid.children).indexOf(over);
+      if (from < 0 || to < 0 || from === to) return;
+      const marker = document.createComment('slot');
+      grid.insertBefore(marker, dragEl);
+      grid.insertBefore(dragEl, over);
+      grid.insertBefore(over, marker.nextSibling);
+      marker.remove();
+      saveDeskLayout();
+    }
+
+    function onEnd(e) {
+      if (!dragEl) return;
+      if (e && e.type !== 'blur' && e.pointerId !== pointerId) return;
+      const el = dragEl;
+      clearGhost();
+      el.classList.remove('dragging');
+      grid.classList.remove('is-sorting');
+      dragEl = null;
+      pointerId = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('blur', onEnd);
+      setTimeout(() => { deskSuppressClick = false; }, 350);
+    }
+
+    function startDrag(el, startEvent) {
+      const rect = el.getBoundingClientRect();
+      grabX = startEvent.clientX - rect.left;
+      grabY = startEvent.clientY - rect.top;
+      ghost = el.cloneNode(true);
+      ghost.classList.remove('dragging');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = rect.width + 'px';
+      ghost.style.height = rect.height + 'px';
+      ghost.style.left = rect.left + 'px';
+      ghost.style.top = rect.top + 'px';
+      document.body.appendChild(ghost);
+      dragEl = el;
+      pointerId = startEvent.pointerId;
+      deskSuppressClick = true;
+      grid.classList.add('is-sorting');
+      el.classList.add('dragging');
+      try { grid.setPointerCapture(pointerId); } catch (err) { /* ignore */ }
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+      window.addEventListener('blur', onEnd);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+    }
 
     grid.querySelectorAll('[data-desk-item]').forEach((el) => {
       el.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (el.dataset.deskItem === 'together') return;
         clearTimeout(pressTimer);
-        pressTimer = setTimeout(() => {
-          dragEl = el;
-          pointerId = e.pointerId;
-          deskSuppressClick = true;
-          grid.classList.add('is-sorting');
-          el.classList.add('dragging');
-          try { el.setPointerCapture(pointerId); } catch (err) { /* ignore */ }
-          if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
-        }, 360);
+        const startEvent = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
+        pressTimer = setTimeout(() => startDrag(el, startEvent), 360);
+        const cancelPress = () => {
+          clearTimeout(pressTimer);
+          window.removeEventListener('pointerup', cancelPress);
+          window.removeEventListener('pointercancel', cancelPress);
+        };
+        window.addEventListener('pointerup', cancelPress);
+        window.addEventListener('pointercancel', cancelPress);
       });
-
-      el.addEventListener('pointermove', (e) => {
-        if (!dragEl || dragEl !== el || e.pointerId !== pointerId) return;
-        e.preventDefault();
-        const hit = document.elementFromPoint(e.clientX, e.clientY);
-        const over = hit && hit.closest ? hit.closest('[data-desk-item]') : null;
-        if (!over || over === dragEl || over.parentElement !== grid) return;
-        const from = Array.from(grid.children).indexOf(dragEl);
-        const to = Array.from(grid.children).indexOf(over);
-        if (from < 0 || to < 0 || from === to) return;
-        if (over.dataset.deskItem === 'together') return;
-        const marker = document.createComment('slot');
-        grid.insertBefore(marker, dragEl);
-        grid.insertBefore(dragEl, over);
-        grid.insertBefore(over, marker.nextSibling);
-        marker.remove();
-        saveDeskLayout();
-      });
-
-      const end = () => {
-        clearTimeout(pressTimer);
-        pressTimer = null;
-        if (dragEl === el) {
-          el.classList.remove('dragging');
-          grid.classList.remove('is-sorting');
-          dragEl = null;
-          pointerId = null;
-          setTimeout(() => { deskSuppressClick = false; }, 350);
-        }
-      };
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
     });
 
     grid.addEventListener('click', (e) => {
