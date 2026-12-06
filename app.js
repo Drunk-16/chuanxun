@@ -44,8 +44,6 @@
   ];
 
   const DICE_OPTIONS = ['可以', '不可以', '不确定', '再想想', '顺其自然', '听你的'];
-  const EMOJIS = ['😀', '😄', '😊', '🥰', '😘', '😉', '😎', '🤔', '😂', '🥹', '😭', '😡', '👍', '👌', '🙏', '💪', '🎉', '❤️', '💔', '🌹', '☕️', '🍜', '🌙', '✨'];
-
   const ADVANCED_SCHEMA = [
     { section: '主动消息' },
     { type: 'percent', key: 'proactiveChance', label: '主动发信息概率' },
@@ -2213,8 +2211,6 @@
     }
   }
 
-  let emojiPanelMode = 'emoji';
-
   function toggleEmoji() {
     const willOpen = emojiRow.classList.contains('hidden');
     closePanels();
@@ -2230,48 +2226,10 @@
     renderEmojiPanel();
   }
 
-  function getRecentEmojis() {
-    try {
-      const raw = JSON.parse(localStorage.getItem('cx_emoji_recent') || '[]');
-      if (Array.isArray(raw)) {
-        const list = raw.filter((e) => EMOJIS.includes(e));
-        if (list.length) return list.slice(0, 9);
-      }
-    } catch (e) { /* ignore */ }
-    return EMOJIS.slice(0, 9);
-  }
-
-  function rememberEmoji(emoji) {
-    try {
-      const list = getRecentEmojis().filter((e) => e !== emoji);
-      list.unshift(emoji);
-      localStorage.setItem('cx_emoji_recent', JSON.stringify(list.slice(0, 9)));
-    } catch (e) { /* ignore */ }
-  }
-
-  function insertEmoji(emoji) {
-    inputEl.value += emoji;
-    updateSendBtn();
-    rememberEmoji(emoji);
-  }
-
   function deleteLastChar() {
     if (!inputEl.value) return;
     inputEl.value = Array.from(inputEl.value).slice(0, -1).join('');
     updateSendBtn();
-  }
-
-  function makeEmojiGrid(list) {
-    const grid = document.createElement('div');
-    grid.className = 'emoji-grid';
-    list.forEach((emoji) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = emoji;
-      btn.addEventListener('click', () => insertEmoji(emoji));
-      grid.appendChild(btn);
-    });
-    return grid;
   }
 
   function sectionTitle(text) {
@@ -2288,81 +2246,52 @@
     top.className = 'emoji-top';
     const tabDefs = [
       {
-        mode: 'search',
-        label: '搜索',
-        icon: '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>',
-      },
-      {
-        mode: 'emoji',
-        label: '表情',
-        icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2c.8 1.2 2 1.8 3.6 1.8s2.8-.6 3.6-1.8"/><circle cx="9.4" cy="9.7" r=".9" fill="currentColor" stroke="none"/><circle cx="14.6" cy="9.7" r=".9" fill="currentColor" stroke="none"/></svg>',
-      },
-      {
         mode: 'stickers',
         label: '表情包',
         icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2S4.6 15.7 4.6 10.6a4.1 4.1 0 0 1 7.4-2.5 4.1 4.1 0 0 1 7.4 2.5c0 5.1-7.4 9.6-7.4 9.6z"/></svg>',
-      },
-      {
-        mode: 'deer',
-        label: '更多表情',
-        icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.4 9.4 5.2 4.6M8.4 8.2 7 4.2M15.6 9.4l3.2-4.8M15.6 8.2 17 4.2"/><path d="M8.2 10.2c0-2.2 1.6-3.8 3.8-3.8s3.8 1.6 3.8 3.8v3.2c0 3-1.7 5-3.8 5s-3.8-2-3.8-5z"/><circle cx="10.5" cy="11.6" r=".8" fill="currentColor" stroke="none"/><circle cx="13.5" cy="11.6" r=".8" fill="currentColor" stroke="none"/><path d="M10.8 15.2h2.4"/></svg>',
       },
     ];
     tabDefs.forEach((def) => {
       const tab = document.createElement('button');
       tab.type = 'button';
-      tab.className = 'emoji-tab' + (emojiPanelMode === def.mode ? ' is-on' : '');
+      tab.className = 'emoji-tab is-on';
       tab.innerHTML = def.icon;
       tab.setAttribute('aria-label', def.label);
-      tab.addEventListener('click', () => {
-        if (def.mode === 'emoji' || def.mode === 'stickers') {
-          emojiPanelMode = def.mode;
-          renderEmojiPanel();
-        } else {
-          showToast(def.mode === 'search' ? '表情搜索仅作展示' : '更多表情仅作展示');
-        }
-      });
+      tab.addEventListener('click', renderEmojiPanel);
       top.appendChild(tab);
     });
 
     const scroll = document.createElement('div');
     scroll.className = 'emoji-scroll';
 
-    if (emojiPanelMode === 'emoji') {
-      scroll.appendChild(sectionTitle('最近使用'));
-      scroll.appendChild(makeEmojiGrid(getRecentEmojis()));
-      scroll.appendChild(sectionTitle('所有表情'));
-      scroll.appendChild(makeEmojiGrid(EMOJIS));
-    } else {
-      scroll.appendChild(sectionTitle('添加的单个表情'));
-      const grid = document.createElement('div');
-      grid.className = 'emoji-grid is-stickers';
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'sticker-add';
-      add.textContent = '＋';
-      add.setAttribute('aria-label', '添加表情包');
-      add.addEventListener('click', () => {
+    scroll.appendChild(sectionTitle('添加的单个表情'));
+    const grid = document.createElement('div');
+    grid.className = 'emoji-grid is-stickers';
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'sticker-add';
+    add.textContent = '＋';
+    add.setAttribute('aria-label', '添加表情包');
+    add.addEventListener('click', () => {
+      closePanels();
+      openStickers();
+    });
+    grid.appendChild(add);
+    state.stickers.forEach((sticker) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sticker-thumb';
+      const img = document.createElement('img');
+      img.src = sticker.dataUrl;
+      img.alt = sticker.name || '表情';
+      btn.appendChild(img);
+      btn.addEventListener('click', () => {
+        pushSticker('me', sticker);
         closePanels();
-        openStickers();
       });
-      grid.appendChild(add);
-      state.stickers.forEach((sticker) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'sticker-thumb';
-        const img = document.createElement('img');
-        img.src = sticker.dataUrl;
-        img.alt = sticker.name || '表情';
-        btn.appendChild(img);
-        btn.addEventListener('click', () => {
-          pushSticker('me', sticker);
-          closePanels();
-        });
-        grid.appendChild(btn);
-      });
-      scroll.appendChild(grid);
-    }
+      grid.appendChild(btn);
+    });
+    scroll.appendChild(grid);
 
     const bottom = document.createElement('div');
     bottom.className = 'emoji-bottom';
