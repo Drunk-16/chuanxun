@@ -697,7 +697,7 @@
         const l = Math.max(d[i], d[i + 1], d[i + 2]);
         if (l > max) max = l;
       }
-      return max < 24;
+      return max < 10;
     } catch (e) {
       return false;
     }
@@ -1607,8 +1607,8 @@
       if (sticker) {
         const img = document.createElement('img');
         img.className = 'sticker-media';
-        img.src = sticker.dataUrl;
         img.alt = sticker.name || '表情';
+        applyCleanedSticker(img, sticker);
         row.appendChild(img);
       } else {
         const bubble = document.createElement('div');
@@ -2398,26 +2398,139 @@
     return el;
   }
 
-  function markWhiteStickerBg(img) {
-    const detect = () => {
-      try {
-        const size = 24;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, size, size);
-        const data = ctx.getImageData(0, 0, size, size).data;
-        const corners = [0, (size - 1) * 4, (size - 1) * size * 4, ((size - 1) * size + size - 1) * 4];
-        let white = 0;
-        corners.forEach((i) => {
-          if (data[i + 3] > 200 && data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235) white += 1;
-        });
-        if (white >= 3) img.classList.add('has-white-bg');
-      } catch (err) { /* ignore */ }
+  const stickerCleanCache = new Map();
+
+  function cleanStickerBg(dataUrl, cb) {
+    if (!dataUrl || dataUrl.indexOf('data:image/svg') === 0) { cb(''); return; }
+    let done = false;
+    const finish = (url) => {
+      if (done) return;
+      done = true;
+      cb(url || '');
     };
-    if (img.complete && img.naturalWidth) detect();
-    else img.addEventListener('load', detect, { once: true });
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 640;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const d = imageData.data;
+        const cleared = new Uint8Array(w * h);
+        let bgLike = 0;
+        let edgeCount = 0;
+        const inspect = (x, y) => {
+          edgeCount += 1;
+          const i = (y * w + x) * 4;
+          if (d[i + 3] === 0) { bgLike += 1; return; }
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if ((r > 228 && g > 228 && b > 228) || (Math.min(r, g, b) > 200 && Math.max(r, g, b) - Math.min(r, g, b) < 26)) bgLike += 1;
+        };
+        for (let x = 0; x < w; x += 1) { inspect(x, 0); inspect(x, h - 1); }
+        for (let y = 0; y < h; y += 1) { inspect(0, y); inspect(w - 1, y); }
+        if (bgLike < edgeCount * 0.45) { finish(''); return; }
+
+        let changed = 0;
+        const visit = (source, stack) => {
+          if (source.x < 0 || source.y < 0 || source.x >= w || source.y >= h) return;
+          const p = source.y * w + source.x;
+          if (cleared[p]) return;
+          const i = p * 4;
+          if (d[i + 3] === 0) {
+            cleared[p] = 1;
+            stack.push(p);
+            return;
+          }
+          if (d[i] > 228 && d[i + 1] > 228 && d[i + 2] > 228) {
+            cleared[p] = 1;
+            d[i + 3] = 0;
+            changed += 1;
+            stack.push(p);
+          }
+        };
+        const flood = (seedPixels) => {
+          const stack = [];
+          seedPixels.forEach((p) => {
+            const x = p % w;
+            const y = (p - x) / w;
+            visit({ x, y }, stack);
+            visit({ x: x + 1, y }, stack);
+            visit({ x: x - 1, y }, stack);
+            visit({ x, y: y + 1 }, stack);
+            visit({ x, y: y - 1 }, stack);
+          });
+          while (stack.length) {
+            const p = stack.pop();
+            const x = p % w;
+            const y = (p - x) / w;
+            visit({ x: x + 1, y }, stack);
+            visit({ x: x - 1, y }, stack);
+            visit({ x, y: y + 1 }, stack);
+            visit({ x, y: y - 1 }, stack);
+          }
+        };
+        const erode = () => {
+          const next = [];
+          for (let y = 0; y < h; y += 1) {
+            for (let x = 0; x < w; x += 1) {
+              const p = y * w + x;
+              if (cleared[p]) continue;
+              const i = p * 4;
+              if (d[i + 3] === 0) { cleared[p] = 1; next.push(p); continue; }
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              if (!(r > 205 && g > 205 && b > 205)) continue;
+              if (Math.max(r, g, b) - Math.min(r, g, b) > 26) continue;
+              let adj = false;
+              if (x > 0 && cleared[p - 1]) adj = true;
+              else if (x < w - 1 && cleared[p + 1]) adj = true;
+              else if (y > 0 && cleared[p - w]) adj = true;
+              else if (y < h - 1 && cleared[p + w]) adj = true;
+              if (adj) {
+                cleared[p] = 1;
+                d[i + 3] = 0;
+                changed += 1;
+                next.push(p);
+              }
+            }
+          }
+          return next;
+        };
+
+        let seeds = [];
+        for (let x = 0; x < w; x += 1) { seeds.push(x); seeds.push((h - 1) * w + x); }
+        for (let y = 0; y < h; y += 1) { seeds.push(y * w); seeds.push(y * w + w - 1); }
+        for (let k = 0; k < 10; k += 1) {
+          flood(seeds);
+          seeds = erode();
+          if (!seeds.length) break;
+        }
+        if (!changed) { finish(''); return; }
+        ctx.putImageData(imageData, 0, 0);
+        finish(canvas.toDataURL('image/png'));
+      } catch (err) {
+        finish('');
+      }
+    };
+    img.onerror = () => finish('');
+    img.src = dataUrl;
+  }
+
+  function applyCleanedSticker(img, sticker) {
+    const key = sticker.id || sticker.name || 'sticker';
+    const cached = stickerCleanCache.get(key);
+    if (cached) { img.src = cached; return; }
+    img.src = sticker.dataUrl;
+    cleanStickerBg(sticker.dataUrl, (url) => {
+      if (!url) return;
+      stickerCleanCache.set(key, url);
+      if (img.isConnected) img.src = url;
+    });
   }
 
   function renderEmojiPanel() {
@@ -2465,7 +2578,7 @@
       const img = document.createElement('img');
       img.src = sticker.dataUrl;
       img.alt = sticker.name || '表情';
-      markWhiteStickerBg(img);
+      applyCleanedSticker(img, sticker);
       btn.appendChild(img);
       btn.addEventListener('click', () => {
         pushSticker('me', sticker);
@@ -4170,7 +4283,7 @@
       e.target.value = '';
       if (!file) return;
       try {
-        pendingNewAvatar = await compressPhoto(file, 240);
+        pendingNewAvatar = await compressPhoto(file, 480);
         paintAvatarBox($('newCharAvatarPreview'), '', pendingNewAvatar);
       } catch (err) { showToast('头像处理失败'); }
     });
@@ -4179,7 +4292,7 @@
       e.target.value = '';
       if (!file) return;
       try {
-        pendingCharAvatar = await compressPhoto(file, 240);
+        pendingCharAvatar = await compressPhoto(file, 480);
         paintAvatarBox($('charAvatarPreview'), '', pendingCharAvatar);
       } catch (err) { showToast('头像处理失败'); }
     });
@@ -4188,7 +4301,7 @@
       e.target.value = '';
       if (!file) return;
       try {
-        state.myAvatar = await compressPhoto(file, 240);
+        state.myAvatar = await compressPhoto(file, 480);
         saveState();
         paintAvatarBox($('myAvatarPreview'), '', state.myAvatar);
         if (activeTab === 'chat') renderMessages();

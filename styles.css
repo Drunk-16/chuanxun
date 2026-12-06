@@ -2437,11 +2437,6 @@ body.kb-open .app {
   outline: 0 !important;
   box-shadow: none !important;
 }
-.emoji-panel .sticker-thumb img.has-white-bg {
-  mix-blend-mode: multiply;
-  transform: scale(1.03);
-}
-[data-theme="dark"] .emoji-panel .sticker-thumb img.has-white-bg { mix-blend-mode: normal; }
 .emoji-grid .sticker-add {
   background: transparent;
   border: 0;
@@ -2938,7 +2933,7 @@ body.kb-open .app {
 .dc-days-unit { font-size: 15px; font-weight: 600; color: #111; }
 .dc-days-sub { font-size: 11px; color: #b0b0b0; }
 .dc-together {
-  grid-column: span 2;
+  grid-column: 1 / -1;
   grid-row: span 2;
   align-self: center;
   justify-self: center;
