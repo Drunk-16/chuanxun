@@ -3426,7 +3426,8 @@ body.kb-open .app {
 }
 
 /* 聊天间距：对齐参考图 */
-.msg { gap: 12px; margin-top: 16px; }
+.messages { padding: 12px 10px 14px; }
+.msg { gap: 12px; margin-top: 16px; max-width: 92%; }
 .bubble {
   padding: 10px 14px;
   margin: 0;
