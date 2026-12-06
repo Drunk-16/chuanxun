@@ -2580,7 +2580,7 @@
       btn.type = 'button';
       btn.className = 'sticker-thumb';
       const img = document.createElement('img');
-      img.src = sticker.dataUrl;
+      applyCleanedSticker(img, sticker);
       img.alt = sticker.name || '表情';
       btn.appendChild(img);
       btn.addEventListener('click', () => {

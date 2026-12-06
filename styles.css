@@ -2533,7 +2533,7 @@ body.kb-open .app {
 .emoji-section-title { font-size: 15px; color: #9a9a9a; padding: 18px 6px 12px; }
 .emoji-grid.is-stickers { grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 0 0 12px; }
 .emoji-grid .sticker-thumb { background: transparent; width: 100%; height: auto; }
-.emoji-grid .sticker-thumb img { object-fit: contain; border-radius: 0; mix-blend-mode: multiply; }
+.emoji-grid .sticker-thumb img { object-fit: contain; border-radius: 0; }
 [data-theme="dark"] .emoji-grid .sticker-thumb img { mix-blend-mode: normal; }
 .emoji-panel .sticker-thumb,
 .emoji-panel .sticker-thumb img,
