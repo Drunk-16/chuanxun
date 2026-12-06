@@ -3429,8 +3429,8 @@ body.kb-open .app {
 .messages { padding: 12px 10px 14px; }
 .msg { gap: 12px; margin-top: 16px; max-width: 92%; }
 .bubble {
-  padding: 7px 13px;
+  padding: 5px 13px;
   margin: 0;
-  line-height: 1.32;
+  line-height: 1.30;
   border-radius: 6px;
 }
