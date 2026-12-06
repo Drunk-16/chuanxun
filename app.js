@@ -1285,6 +1285,102 @@
     showSubPage('pageChatInfo');
   }
 
+  function msgSearchText(m) {
+    if (m.kind === 'sticker') {
+      const s = state.stickers.find((x) => x.id === m.stickerId);
+      return '[表情]' + (s && s.name ? s.name : '');
+    }
+    if (m.kind === 'image') return '[图片]';
+    if (m.kind === 'redpacket') return '[红包]' + (m.text || '');
+    if (m.kind === 'transfer') return '[转账]' + (m.text || '');
+    if (m.kind === 'call') return '[通话]' + (m.text || '');
+    return m.text || '';
+  }
+
+  function openChatSearch() {
+    if (!activeChar()) return;
+    $('chatSearchInput').value = '';
+    renderChatSearch('');
+    showSubPage('pageChatSearch');
+    setTimeout(() => $('chatSearchInput').focus(), 80);
+  }
+
+  function appendHighlighted(el, text, kw) {
+    const lower = text.toLowerCase();
+    let pos = 0;
+    let idx = lower.indexOf(kw);
+    while (idx !== -1) {
+      if (idx > pos) el.appendChild(document.createTextNode(text.slice(pos, idx)));
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(idx, idx + kw.length);
+      el.appendChild(mark);
+      pos = idx + kw.length;
+      idx = lower.indexOf(kw, pos);
+    }
+    if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
+  }
+
+  function renderChatSearch(keyword) {
+    const box = $('chatSearchResults');
+    box.textContent = '';
+    const kw = keyword.trim().toLowerCase();
+    if (!kw) {
+      const hint = document.createElement('div');
+      hint.className = 'chat-search-empty';
+      hint.textContent = '输入关键词，搜索当前聊天里的消息';
+      box.appendChild(hint);
+      return;
+    }
+    const list = state.messages.filter((m) => msgSearchText(m).toLowerCase().includes(kw)).slice().reverse();
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'chat-search-empty';
+      empty.textContent = '没有找到「' + keyword.trim() + '」相关内容';
+      box.appendChild(empty);
+      return;
+    }
+    list.forEach((m) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'chat-search-item';
+
+      const av = document.createElement('div');
+      av.className = 'cs-avatar';
+      const c = activeChar();
+      setAvatar(av, m.role === 'me' ? state.me : state.them, m.role === 'me' ? state.myAvatar : (c ? c.avatar : ''));
+
+      const main = document.createElement('div');
+      main.className = 'cs-main';
+      const top = document.createElement('div');
+      top.className = 'cs-top';
+      const nm = document.createElement('span');
+      nm.textContent = m.role === 'me' ? state.me : state.them;
+      const dt = document.createElement('span');
+      dt.textContent = formatSep(m.ts);
+      top.appendChild(nm);
+      top.appendChild(dt);
+      const text = document.createElement('div');
+      text.className = 'cs-text';
+      appendHighlighted(text, msgSearchText(m), kw);
+      main.appendChild(top);
+      main.appendChild(text);
+
+      item.appendChild(av);
+      item.appendChild(main);
+      item.addEventListener('click', () => {
+        const id = state.activeCharId;
+        openChat(id);
+        const row = messagesEl.querySelector('[data-id="' + m.id + '"]');
+        if (row) {
+          row.scrollIntoView({ block: 'center' });
+          row.classList.add('msg-flash');
+          setTimeout(() => row.classList.remove('msg-flash'), 1500);
+        }
+      });
+      box.appendChild(item);
+    });
+  }
+
   function openFriendProfile(id, from) {
     const c = charById(id);
     if (!c) return;
@@ -1627,6 +1723,7 @@
     if (msg.kind === 'call') {
       const record = document.createElement('div');
       record.className = 'call-record';
+      record.dataset.id = msg.id;
       record.textContent = msg.text;
       return record;
     }
@@ -4301,7 +4398,9 @@
     });
     $('btnCiProfile').addEventListener('click', () => openFriendProfile(state.activeCharId, 'chatInfo'));
     $('btnCiAdd').addEventListener('click', () => showToast('单聊暂不支持添加成员'));
-    $('btnCiSearch').addEventListener('click', () => showToast('聊天记录搜索仅作展示'));
+    $('btnCiSearch').addEventListener('click', openChatSearch);
+    $('btnChatSearchBack').addEventListener('click', openChatInfo);
+    $('chatSearchInput').addEventListener('input', (e) => renderChatSearch(e.target.value));
     $('ciMute').addEventListener('change', (e) => {
       const c = activeChar();
       if (!c) return;
