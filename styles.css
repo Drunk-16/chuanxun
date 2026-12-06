@@ -1971,8 +1971,9 @@ body.kb-open .app {
   display: block;
   margin: 0 0 30px;
   padding: 0;
-  height: min(44vh, 360px);
-  min-height: 220px;
+  height: 68vw;
+  max-height: 340px;
+  min-height: 200px;
   border-radius: 0;
   background: #2b2f2c center/cover no-repeat;
   color: #fff;
@@ -2000,7 +2001,7 @@ body.kb-open .app {
   width: 66px;
   height: 66px;
   border-radius: 8px;
-  border: 3px solid #fff;
+  border: 0;
   font-size: 22px;
   z-index: 2;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
@@ -2020,7 +2021,9 @@ body.kb-open .app {
 #pageMyMoments .page-scroll { background: #fff; }
 .mm-cover {
   position: relative;
-  height: 300px;
+  height: 68vw;
+  max-height: 340px;
+  min-height: 200px;
   background: #2b2f2c center/cover no-repeat;
 }
 .mm-back {
@@ -2059,7 +2062,7 @@ body.kb-open .app {
   width: 64px;
   height: 64px;
   border-radius: 8px;
-  border: 3px solid #fff;
+  border: 0;
   background: #e9e9ec center/cover no-repeat;
   display: flex;
   align-items: center;
