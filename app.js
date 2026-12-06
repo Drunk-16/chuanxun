@@ -59,17 +59,12 @@
     { type: 'percent', key: 'combineChance', label: '拼字卡概率' },
     { type: 'num', key: 'combineMin', label: '每条最少拼几条字卡', suffix: '条' },
     { type: 'num', key: 'combineMax', label: '每条最多拼几条字卡', suffix: '条' },
-    { type: 'switch', key: 'readNoReply', label: '开启已读不回' },
-    { type: 'percent', key: 'noReplyChance', label: '不回复概率' },
     { type: 'select', key: 'readStyle', label: '已读显示', options: [['text', '文字'], ['icon', '图标 ☆/★'], ['off', '不开启']] },
     { type: 'switch', key: 'quoteEnabled', label: '开启引用' },
     { type: 'percent', key: 'quoteChance', label: '引用概率' },
     { section: '对方主动行为' },
     { type: 'switch', key: 'absorbEnabled', label: '对方将你说过的话加入字卡' },
     { type: 'percent', key: 'absorbChance', label: '加入字卡概率' },
-    { type: 'switch', key: 'recallEnabled', label: '对方主动撤回消息', hint: '发出超过 2 分钟就不能再撤回' },
-    { type: 'percent', key: 'recallChance', label: '主动撤回概率' },
-    { type: 'switch', key: 'recallIntercept', label: '撤回拦截', hint: '默认开启 · 拦下撤回的消息，聊天里显示原文' },
     { type: 'percent', key: 'patChance', label: '拍一拍概率' },
     { type: 'link', key: 'patTexts', label: '对方拍一拍内容' },
     { type: 'percent', key: 'redPacketChance', label: '主动发红包概率' },
@@ -196,16 +191,11 @@
         combineChance: 89,
         combineMin: 2,
         combineMax: 2,
-        readNoReply: false,
-        noReplyChance: 98,
         readStyle: 'text',
         quoteEnabled: true,
         quoteChance: 86,
         absorbEnabled: true,
         absorbChance: 11,
-        recallEnabled: true,
-        recallChance: 5,
-        recallIntercept: true,
         darkMode: false,
         patChance: 15,
         redPacketChance: 9,
@@ -295,17 +285,29 @@
     return list.length ? list : ['在线'];
   }
 
-  const STATUS_ROTATE_MS = 30 * 60 * 1000;
-
   function pickStatus(c) {
     const list = c && Array.isArray(c.statuses) && c.statuses.length ? c.statuses : ['在线'];
-    if (list.length === 1) return list[0];
-    let h = Math.floor(Date.now() / STATUS_ROTATE_MS) >>> 0;
-    const id = (c && c.id) || '';
-    for (let i = 0; i < id.length; i += 1) {
-      h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function statusForChar(c) {
+    const list = c && Array.isArray(c.statuses) && c.statuses.length ? c.statuses : ['在线'];
+    if (c.statusText && list.includes(c.statusText)) return c.statusText;
+    const picked = pickStatus(c);
+    if (c) c.statusText = picked;
+    return picked;
+  }
+
+  function maybeShiftStatus(c) {
+    if (!c || !Array.isArray(c.statuses) || c.statuses.length < 2) return;
+    if (Math.random() > 0.35) return;
+    const others = c.statuses.filter((s) => s !== c.statusText);
+    if (!others.length) return;
+    c.statusText = others[Math.floor(Math.random() * others.length)];
+    if (c.id === state.activeCharId) {
+      chatStatus = c.statusText;
+      if (statusEl) statusEl.textContent = chatStatus;
     }
-    return list[h % list.length];
   }
 
   function applyCharCss() {
@@ -363,6 +365,7 @@
               name: String(c.name).trim().slice(0, 12),
               avatar: typeof c.avatar === 'string' && c.avatar.startsWith('data:image/') ? c.avatar : '',
               statuses: normalizeStatuses(c.statuses),
+              statusText: typeof c.statusText === 'string' ? c.statusText.slice(0, 20) : '',
               customCss: typeof c.customCss === 'string' ? c.customCss.slice(0, 4000) : '',
               messages: normalizeMessages(c.messages),
               unread: clampInt(c.unread, 0, 999, 0),
@@ -720,7 +723,6 @@
       }
       if (blank) return;
       el.textContent = '';
-      // 使用 <img> 标签代替 background-image，获得更好的缩放质量
       el.style.backgroundImage = '';
       let img = el.querySelector('img.avatar-img');
       if (!img) {
@@ -1241,7 +1243,7 @@
     state.activeCharId = c.id;
     state.messages = c.messages;
     state.them = c.name;
-    chatStatus = pickStatus(c);
+    chatStatus = statusForChar(c);
     applyCharCss();
     if (c.chatCleared) {
       c.chatCleared = false;
@@ -1837,6 +1839,7 @@
     state.messages.push(msg);
     if (state.messages.length > 400) state.messages = state.messages.slice(-400);
     if (msg.role !== 'me' && owner) {
+      maybeShiftStatus(owner);
       const viewing = activeTab === 'chat' && !document.hidden;
       if (!viewing) {
         owner.unread = Math.min(999, (owner.unread || 0) + 1);
@@ -1959,12 +1962,6 @@
     replyTimer = setTimeout(async () => {
       if (token !== seqToken) return;
       const s = state.settings;
-      if (s.readNoReply && rand(1, 100) <= s.noReplyChance) {
-        hideTyping();
-        markLastUserRead();
-        lastActivity = Date.now();
-        return;
-      }
       markLastUserRead();
       const count = rand(1, 3);
 
@@ -2019,33 +2016,6 @@
     pushSystem('你拍了拍' + state.them);
   }
 
-  function maybeScheduleRecall(msg) {
-    const s = state.settings;
-    if (!s.recallEnabled || !msg || msg.kind !== 'text' || msg.role !== 'them') return;
-    if (rand(1, 100) > s.recallChance) return;
-    const delay = rand(5000, 90000);
-    setTimeout(() => {
-      let holder = null;
-      let index = -1;
-      state.characters.forEach((ch) => {
-        const i = ch.messages.findIndex((m) => m.id === msg.id);
-        if (i >= 0) { holder = ch; index = i; }
-      });
-      if (!holder || index < 0) return;
-      const original = holder.messages[index].text || '';
-      holder.messages[index] = {
-        id: msg.id,
-        role: 'them',
-        kind: 'system',
-        text: s.recallIntercept ? '（已拦截）对方想撤回一条消息：' + original : '对方撤回了一条消息',
-        ts: Date.now(),
-      };
-      saveState();
-      if (holder.id === state.activeCharId && activeTab === 'chat') renderMessages();
-      if (activeTab === 'messages') renderConvList();
-    }, delay);
-  }
-
   function sendRandomReply(opts) {
     opts = opts || {};
     const s = state.settings;
@@ -2062,8 +2032,7 @@
         for (let i = 0; i < n; i++) parts.push(state.cards[rand(0, state.cards.length - 1)].text);
         text = parts.join('　');
       }
-      const msg = pushText('them', text, opts.proactive ? null : pickQuote(), opts);
-      if (!opts.proactive) maybeScheduleRecall(msg);
+      pushText('them', text, opts.proactive ? null : pickQuote(), opts);
     }
     lastActivity = Date.now();
 
@@ -2627,7 +2596,6 @@
       const img = document.createElement('img');
       img.src = sticker.dataUrl;
       img.alt = sticker.name || '表情';
-      applyCleanedSticker(img, sticker);
       btn.appendChild(img);
       btn.addEventListener('click', () => {
         pushSticker('me', sticker);
@@ -2673,7 +2641,6 @@
   }
 
   function compressPhoto(file, max) {
-    // 头像使用 JPEG 0.95 高质量，兼顾清晰度和文件大小
     return compressImage(file, max || 480, 0.95);
   }
 
@@ -2740,6 +2707,7 @@
     c.customCss = $('charCss').value.slice(0, 4000);
     state.them = c.name;
     chatStatus = pickStatus(c);
+    c.statusText = chatStatus;
     applyCharCss();
     saveState();
     renderHeader();
@@ -4643,15 +4611,5 @@
   setInterval(proactiveTick, 5000);
   setInterval(callTick, 5000);
   setInterval(momentTick, 30000);
-  setInterval(() => {
-    if (activeTab !== 'chat') return;
-    const c = charById(state.activeCharId);
-    if (!c) return;
-    const next = pickStatus(c);
-    if (next !== chatStatus) {
-      chatStatus = next;
-      statusEl.textContent = next;
-    }
-  }, 60000);
   saveState();
 })();
