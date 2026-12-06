@@ -644,7 +644,40 @@ body.kb-open .app {
 .note { margin: 8px 0 0; font-size: 11px; line-height: 1.7; color: #a6adb3; }
 
 /* settings: background & bubble colors */
+.settings-group-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f2f33;
+  margin: 20px 4px 10px;
+  letter-spacing: .02em;
+}
+.settings-group-title::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: #07c160;
+  flex: none;
+}
+.settings-group-title:first-child { margin-top: 2px; }
+[data-theme="dark"] .settings-group-title { color: #d8d8dc; }
 .setting-block { margin: 4px 0 14px; }
+.profile-main { display: flex; gap: 12px; align-items: center; }
+.profile-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.profile-fields input {
+  width: 100%;
+  border: 1px solid #e9eaec;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13.5px;
+  background: #fafafb;
+}
+.profile-fields input:first-child { font-size: 15.5px; font-weight: 600; color: #222; }
+.field-note { font-size: 11.5px; color: #9aa0a6; margin: -6px 0 13px; line-height: 1.5; }
+[data-theme="dark"] .profile-fields input { background: #242428; border-color: #34343a; color: #eee; }
 .block-title { font-size: 12px; color: #888; margin-bottom: 8px; }
 .bg-row { display: flex; gap: 12px; align-items: center; }
 .bg-preview {
@@ -1044,6 +1077,51 @@ body.kb-open .app {
 .moment-menu.hidden { display: none; }
 .emoji-panel.hidden { display: none; }
 .letter-reply-hint.hidden { display: none; }
+
+/* moments: like / comment popover */
+.moment-card { position: relative; }
+.moment-menu {
+  right: 10px;
+  bottom: 46px;
+  background: #4c4c4c;
+  border-radius: 10px;
+  align-items: stretch;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+.moment-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+.moment-menu button svg { width: 16px; height: 16px; }
+.moment-social {
+  background: transparent;
+  padding: 0;
+  margin: 7px 0 0 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.moment-like-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  background: #f2f2f2;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  color: #576b95;
+  line-height: 1.4;
+}
+.moment-like-line svg { width: 14px; height: 14px; flex: none; }
+.moment-more-comments { align-self: flex-start; color: #576b95; font-size: 12.5px; padding: 2px; }
+.moment-comment.hidden { display: none; }
+[data-theme="dark"] .moment-like-line { background: #26262a; color: #7fa6d6; }
+[data-theme="dark"] .moment-more-comments { color: #7fa6d6; }
 
 /* Chat header: WeChat-like centered name */
 #pageChat .nav { position: relative; }

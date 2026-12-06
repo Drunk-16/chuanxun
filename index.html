@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="16" />
-<link rel="stylesheet" href="styles.css?v=78" />
+<link rel="stylesheet" href="styles.css?v=81" />
 </head>
 <body>
 <!-- 桌面 -->
@@ -137,18 +137,6 @@
             </span>
             字卡库
           </button>
-          <button class="plus-item" data-action="stickers">
-            <span class="plus-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 14c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/></svg>
-            </span>
-            表情包
-          </button>
-          <button class="plus-item" data-action="dice">
-            <span class="plus-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4.5" y="4.5" width="15" height="15" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/></svg>
-            </span>
-            骰子
-          </button>
           <button class="plus-item" data-action="redpacket">
             <span class="plus-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8.5 5c.6 2.2 1.8 3.4 3.5 3.4S14.9 7.2 15.5 5"/><path d="M12 10.6v3.2"/></svg>
@@ -160,18 +148,6 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17"/><path d="M7 15h4"/></svg>
             </span>
             转账
-          </button>
-          <button class="plus-item" data-action="settings">
-            <span class="plus-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
-            </span>
-            设置
-          </button>
-          <button class="plus-item" data-action="moments">
-            <span class="plus-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>
-            </span>
-            朋友圈
           </button>
         </div>
       </div>
@@ -426,17 +402,26 @@
     <div class="page-scroll settings-page">
       <div class="sheet-body settings-list">
 
-        <div class="setting-block">
-          <div class="block-title">我的头像</div>
-          <div class="bg-row">
+        <div class="settings-group-title">个人资料</div>
+        <div class="setting-block profile-card">
+          <div class="profile-main">
             <label class="avatar-preview" id="myAvatarPreview" for="myAvatarFile"></label>
-            <div class="bg-btns">
-              <label class="mini-ghost" for="myAvatarFile">更换头像</label>
+            <div class="profile-fields">
+              <input type="text" id="setMyName" maxlength="12" placeholder="昵称" />
+              <input type="text" id="setMyStatus" maxlength="20" placeholder="个性签名" />
             </div>
           </div>
           <input type="file" id="myAvatarFile" class="sr-file" accept="image/*" />
+          <p class="note">点击头像可更换；昵称和签名会显示在「我」和聊天里。</p>
         </div>
 
+        <div class="setting-block">
+          <div class="block-title">梦角资料</div>
+          <div class="char-manage-list" id="charManageList"></div>
+          <button class="solid-btn wide-btn" id="btnAddCharFromSettings">＋ 添加梦角</button>
+        </div>
+
+        <div class="settings-group-title">外观</div>
         <div class="setting-block">
           <div class="block-title">聊天背景</div>
           <div class="bg-row">
@@ -483,13 +468,33 @@
         </div>
 
         <div class="setting-block">
-          <div class="block-title">外观</div>
+          <div class="block-title">主题</div>
           <div class="setting-row">
             <span>深色模式</span>
             <label class="switch"><input type="checkbox" id="setDarkMode" /><span></span></label>
           </div>
         </div>
 
+        <div class="settings-group-title">通知与后台</div>
+        <div class="setting-block">
+          <div class="block-title">消息推送</div>
+          <div class="setting-row">
+            <span>后台消息推送</span>
+            <label class="switch"><input type="checkbox" id="setPush" /><span></span></label>
+          </div>
+          <p class="note">开启后，切到后台收到新消息会发送系统通知，需要允许通知权限。</p>
+        </div>
+
+        <div class="setting-block">
+          <div class="block-title">后台运行</div>
+          <div class="setting-row">
+            <span>后台保活</span>
+            <label class="switch"><input type="checkbox" id="setKeepAlive" /><span></span></label>
+          </div>
+          <p class="note">开启后会播放静音音频并尝试保持屏幕常亮，减少切到后台时消息暂停。</p>
+        </div>
+
+        <div class="settings-group-title">互动</div>
         <div class="setting-block">
           <div class="block-title">互动节奏</div>
           <div class="setting-row">
@@ -508,21 +513,7 @@
           <div id="moreSettings"></div>
         </div>
 
-        <div class="setting-block">
-          <div class="block-title">后台运行</div>
-          <div class="setting-row">
-            <span>后台保活</span>
-            <label class="switch"><input type="checkbox" id="setKeepAlive" /><span></span></label>
-          </div>
-          <p class="note">开启后会播放静音音频并尝试保持屏幕常亮，减少切到后台时消息暂停。</p>
-        </div>
-
-        <div class="setting-block">
-          <div class="block-title">梦角管理</div>
-          <div class="char-manage-list" id="charManageList"></div>
-          <button class="solid-btn wide-btn" id="btnAddCharFromSettings">＋ 添加梦角</button>
-        </div>
-
+        <div class="settings-group-title">内容</div>
         <div class="setting-block">
           <div class="block-title">字卡管理</div>
           <div class="manage-summary" id="cardManageSummary"></div>
@@ -530,6 +521,7 @@
           <p class="note">在字卡库里可以新建分组、批量添加和删除字卡；回复会从全部字卡里随机抽取。</p>
         </div>
 
+        <div class="settings-group-title">数据与关于</div>
         <div class="setting-block">
           <div class="block-title">数据管理</div>
           <div class="data-grid">
@@ -931,6 +923,8 @@
       <input type="file" id="charAvatarFile" class="sr-file" accept="image/*" />
       <label class="field"><span>名字</span><input type="text" id="charName" maxlength="12" /></label>
       <label class="field"><span>状态</span><textarea id="charStatuses" rows="3" maxlength="400" placeholder="每行一个状态，进入聊天随机显示"></textarea></label>
+      <label class="field"><span>自定义 CSS（气泡美化）</span><textarea id="charCss" rows="4" maxlength="4000" placeholder="例如：&#10;.them .bubble { border-radius: 18px; }&#10;.me .bubble { box-shadow: 0 4px 12px rgba(0,0,0,.12); }"></textarea></label>
+      <p class="field-note">只作用于这个梦角的聊天，留空即使用默认样式。</p>
       <div class="sheet-actions">
         <button class="ghost-btn danger" id="charDelete">删除</button>
         <button class="solid-btn" id="charSave">保存</button>
@@ -982,6 +976,6 @@
   <button class="mini-end" id="btnMiniEnd" aria-label="挂断">×</button>
 </div>
 
-<script src="app.js?v=79"></script>
+<script src="app.js?v=82"></script>
 </body>
 </html>
