@@ -54,10 +54,6 @@
     { type: 'switch', key: 'callEnabled', label: '对方主动来电', hint: '关掉后只发消息、不再来电' },
     { type: 'percent', key: 'callChance', label: '主动来电概率' },
     { type: 'time', key: 'callInterval', unitKey: 'callUnit', label: '来电间隔', units: ['s', 'm', 'h'] },
-    { type: 'switch', key: 'autoHangup', label: '对方主动挂断电话', hint: '开启后，通话中对方有概率主动挂断' },
-    { type: 'percent', key: 'hangupChance', label: '主动挂断电话概率' },
-    { type: 'time', key: 'hangupMin', unitKey: 'hangupMinUnit', label: '挂断时机·最早', units: ['s', 'm', 'h'] },
-    { type: 'time', key: 'hangupMax', unitKey: 'hangupMaxUnit', label: '挂断时机·最晚', units: ['s', 'm', 'h'] },
     { section: '回复行为' },
     { type: 'switch', key: 'combineEnabled', label: '开启拼字卡', hint: '部分回复会把多条字卡拼成一条发出' },
     { type: 'percent', key: 'combineChance', label: '拼字卡概率' },
@@ -86,8 +82,6 @@
     { type: 'num', key: 'momentContentMax', label: '内容最多条数', suffix: '条' },
     { type: 'percent', key: 'likeChance', label: '点赞概率' },
     { type: 'percent', key: 'commentChance', label: '评论概率' },
-    { type: 'time', key: 'likeDelayMin', unitKey: 'likeDelayMinUnit', label: '点赞/评论最短延迟', units: ['s', 'm', 'h'] },
-    { type: 'time', key: 'likeDelayMax', unitKey: 'likeDelayMaxUnit', label: '点赞/评论最长延迟', units: ['s', 'm', 'h'] },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -1463,11 +1457,13 @@
     let grabY = 0;
     let lastX = 0;
     let lastY = 0;
+    let sampleX = 0;
+    let sampleY = 0;
+    let moveRaf = 0;
 
     function moveGhost(x, y) {
       if (!ghost) return;
-      ghost.style.left = (x - grabX) + 'px';
-      ghost.style.top = (y - grabY) + 'px';
+      ghost.style.transform = 'translate3d(' + (x - grabX) + 'px,' + (y - grabY) + 'px,0) scale(1.07)';
     }
 
     function clearGhost() {
@@ -1494,25 +1490,35 @@
       swapWith(hit.closest('[data-desk-item]'));
     }
 
+    function processMove() {
+      moveRaf = 0;
+      if (!dragEl) return;
+      const dx = lastX - sampleX;
+      const dy = lastY - sampleY;
+      if (!dx && !dy) return;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const steps = Math.max(1, Math.min(8, Math.round(dist / 14)));
+      for (let i = 1; i <= steps; i += 1) {
+        sampleSwap(sampleX + (dx * i) / steps, sampleY + (dy * i) / steps);
+      }
+      sampleX = lastX;
+      sampleY = lastY;
+    }
+
     function onMove(e) {
       if (!dragEl || e.pointerId !== pointerId) return;
       e.preventDefault();
       moveGhost(e.clientX, e.clientY);
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const steps = Math.max(1, Math.min(24, Math.round(dist / 8)));
-      for (let i = 1; i <= steps; i += 1) {
-        sampleSwap(lastX + (dx * i) / steps, lastY + (dy * i) / steps);
-      }
       lastX = e.clientX;
       lastY = e.clientY;
+      if (!moveRaf) moveRaf = requestAnimationFrame(processMove);
     }
 
     function onEnd(e) {
       if (!dragEl) return;
       if (e && e.type !== 'blur' && e.pointerId !== pointerId) return;
       const el = dragEl;
+      if (moveRaf) { cancelAnimationFrame(moveRaf); moveRaf = 0; }
       if (e && e.type !== 'blur' && typeof e.clientX === 'number') {
         const c = clampPos(e.clientX - grabX, e.clientY - grabY, el);
         el.style.left = c.x + 'px';
@@ -1539,15 +1545,19 @@
       ghost = el.cloneNode(true);
       ghost.classList.remove('dragging');
       ghost.classList.add('drag-ghost');
+      ghost.querySelectorAll('input').forEach((node) => node.remove());
+      ghost.style.left = '0px';
+      ghost.style.top = '0px';
       ghost.style.width = rect.width + 'px';
       ghost.style.height = rect.height + 'px';
-      ghost.style.left = rect.left + 'px';
-      ghost.style.top = rect.top + 'px';
+      ghost.style.transform = 'translate3d(' + rect.left + 'px,' + rect.top + 'px,0) scale(1.07)';
       document.body.appendChild(ghost);
       dragEl = el;
       pointerId = startEvent.pointerId;
       lastX = startEvent.clientX;
       lastY = startEvent.clientY;
+      sampleX = startEvent.clientX;
+      sampleY = startEvent.clientY;
       deskSuppressClick = true;
       grid.classList.add('is-sorting');
       el.classList.add('dragging');
@@ -3303,9 +3313,12 @@
     $('setDarkMode').checked = !!state.settings.darkMode;
 
     const s = state.settings;
-    $('setDelayMin').value = s.delayMin;
-    $('setDelayMax').value = s.delayMax;
-    $('setDelayUnit').value = s.delayUnit;
+    const delayMinEl = $('setDelayMin');
+    const delayMaxEl = $('setDelayMax');
+    const delayUnitEl = $('setDelayUnit');
+    if (delayMinEl) delayMinEl.value = s.delayMin;
+    if (delayMaxEl) delayMaxEl.value = s.delayMax;
+    if (delayUnitEl) delayUnitEl.value = s.delayUnit;
 
     renderBgPreview();
     renderDeskBgPreview();
@@ -3317,16 +3330,20 @@
 
   function readInteractionSettings() {
     const s = state.settings;
-    s.delayMin = clampInt($('setDelayMin').value, 1, 86400, s.delayMin);
-    s.delayMax = clampInt($('setDelayMax').value, 1, 86400, s.delayMax);
+    const delayMinEl = $('setDelayMin');
+    const delayMaxEl = $('setDelayMax');
+    const delayUnitEl = $('setDelayUnit');
+    if (!delayMinEl || !delayMaxEl || !delayUnitEl) return;
+    s.delayMin = clampInt(delayMinEl.value, 1, 86400, s.delayMin);
+    s.delayMax = clampInt(delayMaxEl.value, 1, 86400, s.delayMax);
     if (s.delayMax < s.delayMin) {
       const t = s.delayMin;
       s.delayMin = s.delayMax;
       s.delayMax = t;
     }
-    if (['s', 'm', 'h'].includes($('setDelayUnit').value)) s.delayUnit = $('setDelayUnit').value;
-    $('setDelayMin').value = s.delayMin;
-    $('setDelayMax').value = s.delayMax;
+    if (['s', 'm', 'h'].includes(delayUnitEl.value)) s.delayUnit = delayUnitEl.value;
+    delayMinEl.value = s.delayMin;
+    delayMaxEl.value = s.delayMax;
     saveState();
   }
 
@@ -4480,10 +4497,10 @@
       $('momentImgPreview').classList.add('hidden');
     });
 
-    ['setDelayMin', 'setDelayMax'].forEach((id) => {
-      $(id).addEventListener('change', readInteractionSettings);
+    ['setDelayMin', 'setDelayMax', 'setDelayUnit'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('change', readInteractionSettings);
     });
-    $('setDelayUnit').addEventListener('change', readInteractionSettings);
 
     $('moreSettings').addEventListener('change', onAdvancedSettingChange);
     $('moreSettings').addEventListener('click', onAdvancedSettingClick);

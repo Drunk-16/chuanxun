@@ -3090,15 +3090,19 @@ body.kb-open .app {
   opacity: .28;
   pointer-events: none;
 }
-.dc-dock-item.drag-ghost {
-  position: fixed;
+.drag-ghost {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
   z-index: 999;
   margin: 0;
   pointer-events: none;
   opacity: 1;
-  transform: scale(1.07);
   border-color: #e3e3e3;
   box-shadow: 0 14px 30px rgba(20, 30, 25, .2);
+  transition: none !important;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 .dc-dock-item:active { background: #fafafa; }
 .dc-dock-item svg { width: 26px; height: 26px; }
