@@ -3424,3 +3424,11 @@ body.kb-open .app {
   .dc-dock { padding: 0 0 22px; }
   .dc-dock-item { width: 64px; }
 }
+
+/* 紧凑版：降低气泡高度 + 缩小头像与气泡间距 */
+.msg { gap: 6px; margin-top: 9px; }
+.bubble {
+  padding: 6px 12px;
+  margin: 2px 0;
+  line-height: 1.35;
+}
