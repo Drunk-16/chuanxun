@@ -712,7 +712,16 @@
       }
       if (blank) return;
       el.textContent = '';
-      el.style.backgroundImage = 'url("' + url + '")';
+      // 使用 <img> 标签代替 background-image，获得更好的缩放质量
+      el.style.backgroundImage = '';
+      let img = el.querySelector('img.avatar-img');
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'avatar-img';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit;';
+        el.appendChild(img);
+      }
+      img.src = url;
     };
     probe.onerror = () => { /* 图片无法解码时保留兜底文字 */ };
     probe.src = url;
