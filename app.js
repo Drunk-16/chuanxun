@@ -1338,6 +1338,7 @@
   let deskLatestId = null;
   const TOGETHER_KEY = 'zika.togetherSince';
   const TOGETHER_POS_KEY = 'zika.togetherPos';
+  const DOCK_POS_KEY = 'zika.deskDockPos';
 
   function ymd(date) {
     return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
@@ -1363,28 +1364,31 @@
     return Math.max(1, Math.round((t - s) / 86400000) + 1);
   }
 
-  function applyTogetherPos() {
-    const el = $('deskTogether');
-    if (!el) return;
-    let pos = null;
-    try { pos = JSON.parse(localStorage.getItem(TOGETHER_POS_KEY) || 'null'); } catch (e) { pos = null; }
-    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
-    const parent = el.parentElement;
-    const maxLeft = Math.max(0, parent.clientWidth - el.offsetWidth);
-    const maxTop = Math.max(0, parent.clientHeight - el.offsetHeight);
-    const left = Math.min(Math.max(0, pos.x * parent.clientWidth), maxLeft);
-    const top = Math.min(Math.max(0, pos.y * parent.clientHeight), maxTop);
+  function readDeskPos(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+
+  function writeDeskPos(key, pos) {
+    try { localStorage.setItem(key, JSON.stringify(pos)); } catch (e) { /* ignore */ }
+  }
+
+  function applyDeskPos(el, parent, pos) {
+    if (!el || !pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
+    const box = parent || el.closest('.desktop-inner') || el.parentElement;
+    const maxLeft = Math.max(0, box.clientWidth - el.offsetWidth);
+    const maxTop = Math.max(0, box.clientHeight - el.offsetHeight);
     el.classList.add('is-moved');
-    el.style.left = left + 'px';
-    el.style.top = top + 'px';
+    el.style.position = 'absolute';
+    el.style.left = Math.min(Math.max(0, pos.x * box.clientWidth), maxLeft) + 'px';
+    el.style.top = Math.min(Math.max(0, pos.y * box.clientHeight), maxTop) + 'px';
+    el.style.zIndex = '7';
   }
 
   let deskDragSuppressClick = false;
 
-  function setupDeskDrag() {
-    const el = $('deskTogether');
+  function makeDeskDraggable(el, getPos, savePos) {
     if (!el) return;
-    const parent = el.parentElement;
+    const parent = el.closest('.desktop-inner') || el.parentElement;
     let pressTimer = null;
     let drag = null;
 
@@ -1405,8 +1409,10 @@
         if (!drag) return;
         drag.started = true;
         el.classList.add('is-moved', 'dragging');
+        el.style.position = 'absolute';
         el.style.left = drag.left + 'px';
         el.style.top = drag.top + 'px';
+        el.style.zIndex = '7';
         try { el.setPointerCapture(drag.pointerId); } catch (err) { /* ignore */ }
         if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
       }, 360);
@@ -1437,11 +1443,10 @@
       if (drag && drag.started) {
         deskDragSuppressClick = true;
         setTimeout(() => { deskDragSuppressClick = false; }, 350);
-        const pos = {
+        savePos({
           x: el.offsetLeft / Math.max(1, parent.clientWidth),
           y: el.offsetTop / Math.max(1, parent.clientHeight),
-        };
-        try { localStorage.setItem(TOGETHER_POS_KEY, JSON.stringify(pos)); } catch (err) { /* ignore */ }
+        });
         el.classList.remove('dragging');
       }
       drag = null;
@@ -1455,6 +1460,40 @@
       e.preventDefault();
       deskDragSuppressClick = false;
     }, true);
+
+    applyDeskPos(el, parent, getPos());
+  }
+
+  function applyTogetherPos() {
+    const el = $('deskTogether');
+    if (!el) return;
+    applyDeskPos(el, el.closest('.desktop-inner') || el.parentElement, readDeskPos(TOGETHER_POS_KEY));
+  }
+
+  function setupDeskDrag() {
+    makeDeskDraggable($('deskTogether'),
+      () => readDeskPos(TOGETHER_POS_KEY),
+      (pos) => writeDeskPos(TOGETHER_POS_KEY, pos));
+
+    const map = () => {
+      const m = readDeskPos(DOCK_POS_KEY);
+      return m && typeof m === 'object' ? m : {};
+    };
+    document.querySelectorAll('.dc-dock-item').forEach((el) => {
+      const key = el.dataset.desk;
+      makeDeskDraggable(el,
+        () => map()[key],
+        (pos) => { const m = map(); m[key] = pos; writeDeskPos(DOCK_POS_KEY, m); });
+    });
+  }
+
+  function applyDockPositions() {
+    const parent = document.querySelector('.desktop-inner');
+    const m = readDeskPos(DOCK_POS_KEY);
+    if (!parent || !m || typeof m !== 'object') return;
+    document.querySelectorAll('.dc-dock-item').forEach((el) => {
+      applyDeskPos(el, parent, m[el.dataset.desk]);
+    });
   }
 
   function updateDesktop() {
@@ -1471,6 +1510,7 @@
     $('deskDatePick').value = since;
 
     applyTogetherPos();
+    applyDockPositions();
     renderTabBadge();
   }
 
@@ -1479,6 +1519,7 @@
     updateDesktop();
     $('desktop').classList.remove('hidden');
     applyTogetherPos();
+    applyDockPositions();
   }
 
   function hideDesktop() {
@@ -4008,7 +4049,7 @@
       input.click();
     });
     setupDeskDrag();
-    window.addEventListener('resize', applyTogetherPos);
+    window.addEventListener('resize', () => { applyTogetherPos(); applyDockPositions(); });
     $('deskDatePick').addEventListener('change', (e) => {
       if (!e.target.value) return;
       localStorage.setItem(TOGETHER_KEY, e.target.value);
