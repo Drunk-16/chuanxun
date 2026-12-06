@@ -3058,6 +3058,14 @@ body.kb-open .app {
   align-content: start;
   justify-items: center;
 }
+.desk-grid.is-free {
+  display: block;
+  position: relative;
+}
+.desk-grid.is-free > [data-desk-item] {
+  position: absolute;
+  margin: 0;
+}
 .dc-dock-item {
   position: relative;
   width: 72px;
@@ -3080,6 +3088,7 @@ body.kb-open .app {
 .dc-dock-item.dragging {
   z-index: 8;
   opacity: .28;
+  pointer-events: none;
 }
 .dc-dock-item.drag-ghost {
   position: fixed;

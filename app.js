@@ -1338,6 +1338,7 @@
   let deskLatestId = null;
   const TOGETHER_KEY = 'zika.togetherSince';
   const DESK_LAYOUT_KEY = 'zika.deskLayout';
+  const DESK_FREE_KEY = 'zika.deskFreePos';
 
   function ymd(date) {
     return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
@@ -1372,6 +1373,7 @@
   }
 
   let deskSuppressClick = false;
+  let deskApplyFree = null;
 
   function layoutList() {
     const grid = $('deskGrid');
@@ -1401,7 +1403,57 @@
   function setupDeskSort() {
     const grid = $('deskGrid');
     if (!grid) return;
-    applyDeskLayout();
+
+    const items = () => Array.from(grid.querySelectorAll('[data-desk-item]'));
+    const isFree = () => grid.classList.contains('is-free');
+
+    function clampPos(x, y, el) {
+      const gr = grid.getBoundingClientRect();
+      const maxX = Math.max(0, gr.width - el.offsetWidth);
+      const maxY = Math.max(0, gr.height - el.offsetHeight);
+      return {
+        x: Math.min(Math.max(0, x), maxX),
+        y: Math.min(Math.max(0, y), maxY),
+      };
+    }
+
+    function applySavedFree() {
+      const saved = readDeskPos(DESK_FREE_KEY);
+      if (!saved || typeof saved !== 'object') return false;
+      const gr = grid.getBoundingClientRect();
+      if (!gr.width || !gr.height) return false;
+      grid.classList.add('is-free');
+      items().forEach((el) => {
+        const p = saved[el.dataset.deskItem];
+        if (!p) return;
+        const c = clampPos(Number(p.x) || 0, Number(p.y) || 0, el);
+        el.style.left = c.x + 'px';
+        el.style.top = c.y + 'px';
+      });
+      return true;
+    }
+
+    function ensureFree() {
+      if (isFree()) return;
+      const gr = grid.getBoundingClientRect();
+      items().forEach((el) => {
+        const r = el.getBoundingClientRect();
+        el.style.left = (r.left - gr.left) + 'px';
+        el.style.top = (r.top - gr.top) + 'px';
+      });
+      grid.classList.add('is-free');
+    }
+
+    function saveFree() {
+      const out = {};
+      items().forEach((el) => {
+        out[el.dataset.deskItem] = { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 };
+      });
+      writeDeskPos(DESK_FREE_KEY, out);
+    }
+
+    if (!applySavedFree()) applyDeskLayout();
+    deskApplyFree = applySavedFree;
 
     let dragEl = null;
     let pointerId = null;
@@ -1409,6 +1461,8 @@
     let ghost = null;
     let grabX = 0;
     let grabY = 0;
+    let lastX = 0;
+    let lastY = 0;
 
     function moveGhost(x, y) {
       if (!ghost) return;
@@ -1421,29 +1475,50 @@
       ghost = null;
     }
 
+    function swapWith(over) {
+      if (!over || over === dragEl || over.parentElement !== grid) return;
+      const aL = dragEl.style.left;
+      const aT = dragEl.style.top;
+      const bL = over.style.left;
+      const bT = over.style.top;
+      if (bL === '' || bT === '') return;
+      dragEl.style.left = bL;
+      dragEl.style.top = bT;
+      over.style.left = aL;
+      over.style.top = aT;
+    }
+
+    function sampleSwap(x, y) {
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || !hit.closest) return;
+      swapWith(hit.closest('[data-desk-item]'));
+    }
+
     function onMove(e) {
       if (!dragEl || e.pointerId !== pointerId) return;
       e.preventDefault();
       moveGhost(e.clientX, e.clientY);
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const over = hit && hit.closest ? hit.closest('[data-desk-item]') : null;
-      if (!over || over === dragEl || over.parentElement !== grid) return;
-      if (over.dataset.deskItem === 'together') return;
-      const from = Array.from(grid.children).indexOf(dragEl);
-      const to = Array.from(grid.children).indexOf(over);
-      if (from < 0 || to < 0 || from === to) return;
-      const marker = document.createComment('slot');
-      grid.insertBefore(marker, dragEl);
-      grid.insertBefore(dragEl, over);
-      grid.insertBefore(over, marker.nextSibling);
-      marker.remove();
-      saveDeskLayout();
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const steps = Math.max(1, Math.min(24, Math.round(dist / 8)));
+      for (let i = 1; i <= steps; i += 1) {
+        sampleSwap(lastX + (dx * i) / steps, lastY + (dy * i) / steps);
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
     }
 
     function onEnd(e) {
       if (!dragEl) return;
       if (e && e.type !== 'blur' && e.pointerId !== pointerId) return;
       const el = dragEl;
+      if (e && e.type !== 'blur' && typeof e.clientX === 'number') {
+        const c = clampPos(e.clientX - grabX, e.clientY - grabY, el);
+        el.style.left = c.x + 'px';
+        el.style.top = c.y + 'px';
+      }
+      saveFree();
       clearGhost();
       el.classList.remove('dragging');
       grid.classList.remove('is-sorting');
@@ -1457,6 +1532,7 @@
     }
 
     function startDrag(el, startEvent) {
+      ensureFree();
       const rect = el.getBoundingClientRect();
       grabX = startEvent.clientX - rect.left;
       grabY = startEvent.clientY - rect.top;
@@ -1470,6 +1546,8 @@
       document.body.appendChild(ghost);
       dragEl = el;
       pointerId = startEvent.pointerId;
+      lastX = startEvent.clientX;
+      lastY = startEvent.clientY;
       deskSuppressClick = true;
       grid.classList.add('is-sorting');
       el.classList.add('dragging');
@@ -1484,7 +1562,6 @@
     grid.querySelectorAll('[data-desk-item]').forEach((el) => {
       el.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (el.dataset.deskItem === 'together') return;
         clearTimeout(pressTimer);
         const startEvent = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
         pressTimer = setTimeout(() => startDrag(el, startEvent), 360);
@@ -1495,6 +1572,15 @@
         };
         window.addEventListener('pointerup', cancelPress);
         window.addEventListener('pointercancel', cancelPress);
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (!isFree() || dragEl) return;
+      items().forEach((el) => {
+        const c = clampPos(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0, el);
+        el.style.left = c.x + 'px';
+        el.style.top = c.y + 'px';
       });
     });
 
@@ -1526,6 +1612,7 @@
     activeTab = 'desktop';
     updateDesktop();
     $('desktop').classList.remove('hidden');
+    if (deskApplyFree) deskApplyFree();
   }
 
   function hideDesktop() {
